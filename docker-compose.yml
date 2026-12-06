@@ -1,0 +1,16 @@
+services:
+  sender:
+    build: ./sender
+    restart: always
+    environment: [SENDER_TOKEN=${SENDER_TOKEN}]
+    volumes: ["./data/auth:/app/auth"]
+    ports: ["127.0.0.1:3000:3000"]
+  worker:
+    build: ./worker
+    restart: always
+    depends_on: [sender]
+    environment:
+      - SENDER_TOKEN=${SENDER_TOKEN}
+      - PRODUCTS_URL=${PRODUCTS_URL}
+      - DRY_RUN=${DRY_RUN:-1}
+    volumes: ["./worker/config.json:/app/config.json","./data:/app/data"]
