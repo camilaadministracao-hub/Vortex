@@ -15,16 +15,48 @@ def ml_token():
     r.raise_for_status(); return r.json()["access_token"]
 
 def ml(kw,tok):
-    r=requests.get("https://api.mercadolibre.com/sites/MLB/search",params={"q":kw,"limit":20},
-      headers={"Authorization":f"Bearer {tok}"},timeout=30)
-    r.raise_for_status(); out=[]
-    for i in r.json().get("results",[]):
-        p=i["price"]; o=i.get("original_price") or p; sold=i.get("sold_quantity",0); stock=i.get("available_quantity",99)
-        link=i["permalink"]+("&" if "?" in i["permalink"] else "?")+f"matt_tool={E('ML_MATT_TOOL')}&matt_word={E('ML_MATT_WORD')}"
-        out.append(dict(id="ML"+i["id"],store="ml",title=i["title"],price=p,old=o,sales=sold,pct=ML_PCT,
-          commission=round(p*ML_PCT/100,2),rating=4.5,stock=stock,image=i["thumbnail"].replace("-I.jpg","-O.jpg"),
-          link=link,cat=kw,score=score(sold,ML_PCT,4.5,(o-p)/o*100 if o else 0,stock)))
-    return out
+    # A busca pública do ML (sites/MLB/search) devolve 403 quando chamada de
+    # servidores (GitHub Actions e outros IPs de datacenter), mesmo com token.
+    # Tentativas, em ordem: 1) Catalog API (products/search + items em lote);
+    # 2) busca do site com token; 3) busca do site sem token.
+    headers={"Authorization":f"Bearer {tok}","User-Agent":"Vortex/1.0"}
+    # 1) Catalog API
+    try:
+        r=requests.get("https://api.mercadolibre.com/products/search",
+            params={"status":"active","site_id":"MLB","q":kw,"limit":20},headers=headers,timeout=30)
+        r.raise_for_status()
+        ids=[x["id"] for x in r.json().get("results",[])][:20]
+        if ids:
+            r2=requests.get("https://api.mercadolibre.com/items",
+                params={"ids":",".join(ids),"attributes":"id,title,price,original_price,sold_quantity,available_quantity,permalink,thumbnail"},
+                headers=headers,timeout=30)
+            r2.raise_for_status()
+            out=[]
+            for wrap in r2.json():
+                i=wrap.get("body") or {}
+                if wrap.get("code")!=200 or not i: continue
+                p=i["price"]; o=i.get("original_price") or p; sold=i.get("sold_quantity",0); stock=i.get("available_quantity",99)
+                link=i["permalink"]+("&" if "?" in i["permalink"] else "?")+f"matt_tool={E('ML_MATT_TOOL')}&matt_word={E('ML_MATT_WORD')}"
+                out.append(dict(id="ML"+i["id"],store="ml",title=i["title"],price=p,old=o,sales=sold,pct=ML_PCT,
+                  commission=round(p*ML_PCT/100,2),rating=4.5,stock=stock,image=i["thumbnail"].replace("-I.jpg","-O.jpg"),
+                  link=link,cat=kw,score=score(sold,ML_PCT,4.5,(o-p)/o*100 if o else 0,stock)))
+            if out: return out
+    except Exception as e: print("ML catalog erro:",e)
+    # 2) e 3) busca do site, com e sem token
+    for h in (headers,{"User-Agent":"Vortex/1.0"}):
+        try:
+            r=requests.get("https://api.mercadolibre.com/sites/MLB/search",params={"q":kw,"limit":20},
+              headers=h,timeout=30)
+            r.raise_for_status(); out=[]
+            for i in r.json().get("results",[]):
+                p=i["price"]; o=i.get("original_price") or p; sold=i.get("sold_quantity",0); stock=i.get("available_quantity",99)
+                link=i["permalink"]+("&" if "?" in i["permalink"] else "?")+f"matt_tool={E('ML_MATT_TOOL')}&matt_word={E('ML_MATT_WORD')}"
+                out.append(dict(id="ML"+i["id"],store="ml",title=i["title"],price=p,old=o,sales=sold,pct=ML_PCT,
+                  commission=round(p*ML_PCT/100,2),rating=4.5,stock=stock,image=i["thumbnail"].replace("-I.jpg","-O.jpg"),
+                  link=link,cat=kw,score=score(sold,ML_PCT,4.5,(o-p)/o*100 if o else 0,stock)))
+            return out
+        except Exception as e: print("ML busca erro:",e)
+    return []
 
 def shopee(kw):
     a,s=E("SHOPEE_APP_ID"),E("SHOPEE_SECRET")
