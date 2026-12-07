@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-br"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OmniAffiliate AI • Motor Vortex</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#fff;--fg:#14141a;--mut:#6b6b78;--card:#f4f4f7;--acc:#F43F8E;--ok:#8B3DFF;--line:#d9d9e0}
+:root:not([data-theme="light"]){}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121216;--fg:#eeeef2;--mut:#9a9aa8;--card:#1c1c22;--line:#34343e}}
+:root[data-theme="dark"]{--bg:#121216;--fg:#eeeef2;--mut:#9a9aa8;--card:#1c1c22;--line:#34343e}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:16px;max-width:760px;margin-inline:auto}
+h1{font-size:26px;margin:8px 0 4px}h2{font-size:19px;margin:32px 0 10px}
+.sub{color:var(--mut);margin:0 0 16px}
+.badge{display:inline-block;background:var(--ok);color:#fff;border-radius:99px;padding:3px 12px;font-size:13px;font-weight:600}
+.flow{display:flex;flex-direction:column;gap:0}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.step b{color:var(--acc)}.step small{display:block;color:var(--mut)}
+.arrow{text-align:center;color:var(--mut);line-height:1.6}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;font-size:14px}
+.img{aspect-ratio:1.6;border-radius:10px;background:linear-gradient(135deg,var(--acc),#f5a623);margin-bottom:8px;display:flex;align-items:flex-end;padding:6px;color:#fff;font-weight:700;font-size:13px}
+.score{color:var(--acc);font-weight:700}
+.btn{margin-top:8px;background:var(--acc);color:#fff;border-radius:8px;padding:7px;text-align:center;font-weight:600;font-size:13px}
+.tag{font-size:12px;color:var(--mut)}
+.wa{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;font-size:14px;white-space:pre-line}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left}th{color:var(--mut);font-weight:600}
+.warn{border-left:4px solid var(--acc);background:var(--card);padding:10px 12px;border-radius:8px;font-size:14px}
+</style></head><body>
+<span class="badge">Custo R$ 0</span>
+<h1>OmniAffiliate AI • Motor Vortex</h1>
+<p class="sub">Vitrine de ofertas do Mercado Livre e da Shopee, com piloto automático nos grupos de WhatsApp, rodando 24/7 sem mensalidade.</p>
+
+<h2>Como o ciclo funciona</h2>
+<div class="flow">
+  <div class="step"><b>1. Coleta</b> • GitHub Actions, a cada 3 h<small>Busca produtos no Mercado Livre e na Shopee, aplica suas tags de afiliado e calcula o Score Vortex.</small></div>
+  <div class="arrow">↓ products.json</div>
+  <div class="step"><b>2. Vitrine</b> • GitHub Pages<small>Site estático com busca, filtro por loja, score e botão “Divulgar”. Sem servidor e sem aba aberta.</small></div>
+  <div class="arrow">↓ mesmo arquivo</div>
+  <div class="step"><b>3. Piloto automático</b> • Worker na VM Oracle Free<small>Respeita dias e horários, limite diário, cooldown por produto e intervalo aleatório entre envios.</small></div>
+  <div class="arrow">↓ HTTP</div>
+  <div class="step"><b>4. Envio</b> • Sender Baileys<small>Conectado ao seu número por QR code. Posta imagem e legenda nos grupos e guarda o histórico.</small></div>
+</div>
+
+<h2>Como a vitrine fica</h2>
+<div class="grid">
+  <div class="card"><div class="img">Fone Bluetooth</div><span class="score">Score 87</span> <span class="tag">Shopee</span><br><b>R$ 49,90</b><br><span class="tag">Comissão R$ 6,24 (12,5%)</span><div class="btn">Divulgar</div></div>
+  <div class="card"><div class="img">Air Fryer 4L</div><span class="score">Score 81</span> <span class="tag">Mercado Livre</span><br><b>R$ 289,00</b><br><span class="tag">Comissão R$ 23,12 (8%)</span><div class="btn">Divulgar</div></div>
+  <div class="card"><div class="img">Smartwatch</div><span class="score">Score 76</span> <span class="tag">Shopee</span><br><b>R$ 119,90</b><br><span class="tag">Comissão R$ 10,79 (9%)</span><div class="btn">Divulgar</div></div>
+</div>
+
+<h2>Mensagem que sai no grupo</h2>
+<div class="wa">🔥 Fone Bluetooth com cancelamento de ruído
+💰 R$ 49,90
+👉 https://s.shopee.com.br/seu-link-de-afiliado</div>
+
+<h2>Onde cada peça roda</h2>
+<div class="scroll"><table>
+<tr><th>Peça</th><th>Ferramenta</th><th>Custo</th></tr>
+<tr><td>Coleta agendada</td><td>GitHub Actions</td><td>R$ 0</td></tr>
+<tr><td>Vitrine</td><td>GitHub Pages</td><td>R$ 0</td></tr>
+<tr><td>Worker + banco</td><td>Oracle Always Free + SQLite</td><td>R$ 0</td></tr>
+<tr><td>WhatsApp</td><td>Baileys (open source)</td><td>R$ 0</td></tr>
+</table></div>
+
+<h2>Antes de usar</h2>
+<div class="warn">O Baileys não é oficial. Use um número secundário, poucos envios por dia e intervalos longos, porque existe risco de banimento. A Shopee exige aprovação no programa de afiliados para liberar a API.</div>
+</body></html>
