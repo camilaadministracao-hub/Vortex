@@ -117,12 +117,20 @@ ou Oracle como empresa (C&C Soluções Digitais).
 
 ## 5. Modo envio-teste (só após o modo conexao passar)
 
+Antes de qualquer oferta ir para o grupo, você recebe **1 oferta real**
+no seu número pessoal, formatada pelo agente do Garimpo, exatamente como
+chegaria no grupo — abertura, produto, preço, link e aviso final. Nada
+vai para o grupo nessa etapa, e o envio de teste não consome o cooldown
+nem o limite diário do grupo.
+
 1. Actions → teste-whatsapp → Run workflow → modo **`envio-teste`**.
 2. `test_jid`: seu número pessoal com `@s.whatsapp.net`
    (ex.: `5551999999999@s.whatsapp.net`) **ou** um grupo de teste
    (`...@g.us`).
-3. Chega **1 mensagem** de teste no destino. Nunca coloque o JID do
-   Garimpo aqui até o piloto real estar aprovado.
+3. Chega **1 oferta** no destino. Confira como ficou: texto, quebras de
+   linha, preço, link e aviso. Se algo estiver estranho, me avisa antes
+   de ligar o piloto de verdade. Nunca coloque o JID do Garimpo aqui
+   até o piloto real estar aprovado.
 
 ## Custos
 
