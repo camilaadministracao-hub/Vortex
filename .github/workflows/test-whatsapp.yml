@@ -84,10 +84,17 @@ jobs:
 
       # Restaura a sessão do WhatsApp salva no secret (após o 1º pareamento).
       # Sem o secret, o sender inicia sem sessão e pede pareamento por código.
+      # (O GitHub não aceita `secrets` em `if:` — o teste é feito dentro do
+      # shell, com o secret passado por `env:`.)
       - name: Restaurar sessão do WhatsApp (se houver secret)
-        if: ${{ secrets.WA_AUTH_B64 != '' }}
+        env:
+          WA_AUTH_B64: ${{ secrets.WA_AUTH_B64 }}
         run: |
-          printf '%s' "${{ secrets.WA_AUTH_B64 }}" | base64 -d > /tmp/auth.tar.gz
+          if [ -z "$WA_AUTH_B64" ]; then
+            echo "sem secret WA_AUTH_B64: sender vai pedir pareamento por código"
+            exit 0
+          fi
+          printf '%s' "$WA_AUTH_B64" | base64 -d > /tmp/auth.tar.gz
           tar -xzf /tmp/auth.tar.gz -C sender
           ls sender/auth
 
