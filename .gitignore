@@ -1,0 +1,8 @@
+# Segredos e sessão do WhatsApp — NUNCA subir para o GitHub
+sender/auth/
+data/
+*.db
+.env
+node_modules/
+__pycache__/
+*.pyc
