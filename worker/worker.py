@@ -1,45 +1,223 @@
 import os, json, time, random, sqlite3, requests, datetime as dt
 from zoneinfo import ZoneInfo
-TZ=ZoneInfo("America/Sao_Paulo"); C=json.load(open(os.getenv("CONFIG","config.json")))
+TZ=ZoneInfo("America/Sao_Paulo")
+CONFIG_PATH=os.getenv("CONFIG","config.json")
+C=json.load(open(CONFIG_PATH))
 SENDER=os.getenv("SENDER_URL","http://sender:3000"); H={"x-token":os.getenv("SENDER_TOKEN","")}
 DRY=os.getenv("DRY_RUN","1")=="1"; URL=os.getenv("PRODUCTS_URL","")
-db=sqlite3.connect("data/vortex.db"); db.execute("create table if not exists sends(id integer primary key,pid,grp,ts real,status,err)"); db.commit()
+db=sqlite3.connect("data/vortex.db"); db.execute("create table if not exists sends(id integer primary key,pid,grp,ts real,status,err)"); db.execute("create table if not exists meta(k text primary key, v text)"); db.commit()
 
+# ---------------------------------------------------------------- agentes (estilo por grupo)
+# Cada grupo pode ter um "agente": identidade, tom de voz, paleta, regras de
+# curadoria e rotina (bom dia / encerramento). O estilo fica em agents.json,
+# ao lado do config.json; o grupo aponta para ele com "agent": "<id>".
+# Sem agente, a mensagem segue o formato genérico antigo.
+def _load_agents_file():
+    p=os.path.join(os.path.dirname(os.path.abspath(CONFIG_PATH)),"agents.json")
+    if os.path.exists(p):
+        try: return json.load(open(p))
+        except Exception as e: print("agents.json inválido:",e)
+    return {}
+AGENTS=_load_agents_file()
+def agent_for(g):
+    if not g.get("agent"): return None
+    a=AGENTS.get(g["agent"])
+    if a is None:
+        print(f"aviso: agente '{g.get('agent')}' não existe, usando formato genérico para {g.get('name')}")
+    return a
+
+# ---------------------------------------------------------------- segmentos
+# Cada segmento define COMO filtrar os produtos para um grupo.
+#   include_keywords: o produto precisa ter PELO MENOS UMA dessas palavras
+#                     no título (vazio = aceita qualquer título).
+#   exclude_keywords: palavras que SEMPRE tiram o produto (ex.: infantil).
+#   soft_exclude_keywords: palavras que tiram o produto, SALVO se o título
+#                     também tiver uma palavra de exclude_exceptions
+#                     (ex.: "masculino" tira, mas "tênis feminino
+#                     masculino" fica, porque tem "feminino").
+#   exclude_exceptions: palavras que salvam o produto do soft_exclude.
+#   stores: lojas aceitas (null = usa o global de config.json).
+#   min_score: score mínimo do produto (ausente = usa o global).
+#   label: nome bonito do segmento (só para exibição).
+SEGMENTS_DEFAULT={
+ "geral":{"label":"Geral (todos os produtos)","include_keywords":[],"exclude_keywords":[],"soft_exclude_keywords":[],"exclude_exceptions":[],"stores":None,"min_score":None},
+ "mulheres":{"label":"Mulheres — público feminino","include_keywords":[],"exclude_keywords":["infantil","criança","crianças"],"soft_exclude_keywords":["masculino","masculina","menino","homem"],"exclude_exceptions":["feminino","feminina","mulher","para ela"],"stores":None,"min_score":60},
+ "casa":{"label":"Casa e cozinha","include_keywords":["airfryer","air fryer","cozinha","pote","marmita","organizador","geladeira","cesto","forma","panela","prateleira","estante","gancho","fritadeira","forro","manteiga","sacola","etiqueta","suporte","tampa","bambu","hermético","hermetico","dispenser","porta ovos","porta frios","escorredor","liquidificador","batedeira","cafeteira","chaleira","microondas","forno","fogão","fogao","banheiro","quarto","sala","varal"],"exclude_keywords":[],"soft_exclude_keywords":[],"exclude_exceptions":[],"stores":None,"min_score":55},
+ "beleza":{"label":"Beleza e cuidado pessoal","include_keywords":["beleza","maquiagem","make","skincare","shampoo","condicionador","creme","hidratante","perfume","esmalte","batom","sérum","serum","cabelo","escova","secador","chapinha","protetor solar","base","blush","rímel","rimel","cílios","cilios","unha","cutícula","cuticula","sabonete","banho"],"exclude_keywords":[],"soft_exclude_keywords":[],"exclude_exceptions":[],"stores":None,"min_score":55},
+ "pets":{"label":"Pets","include_keywords":["pet","cachorro","cão","cao","gato","ração","racao","coleira","guia","caminha","arranhador","areia","comedouro","bebedouro","petisco","casinha"],"exclude_keywords":[],"soft_exclude_keywords":[],"exclude_exceptions":[],"stores":None,"min_score":55},
+ "saude":{"label":"Saúde","include_keywords":["saúde","saude","ortopédic","ortopedic","pressão","pressao","termômetro","termometro","massageador","palmilha","postura","joelho","coluna","dor","fisioterapia","oxímetro","oximetro","umidificador","inalador","curativo","faixa"],"exclude_keywords":[],"soft_exclude_keywords":[],"exclude_exceptions":[],"stores":None,"min_score":55},
+ "eletronicos":{"label":"Eletrônicos","include_keywords":["smartwatch","relógio inteligente","relogio inteligente","fone","earbud","tws","caixa de som","carregador","cabo","teclado","mouse","câmera","camera","webcam","notebook","tablet","celular","smartphone","echo","alexa","tv","monitor","impressora","drone","console","videogame","controle"],"exclude_keywords":[],"soft_exclude_keywords":[],"exclude_exceptions":[],"stores":None,"min_score":55},
+ "moda":{"label":"Moda e calçados","include_keywords":["tênis","tenis","sapato","sapatênis","sapatenis","sandália","sandalia","chinelo","vestido","blusa","calça","calca","bermuda","short","saia","bolsa","mochila","óculos","oculos","boné","bone","meia","cadarço","cadarco","roupa","camiseta","camisa","jaqueta","casaco","biquíni","biquini","lingerie"],"exclude_keywords":[],"soft_exclude_keywords":[],"exclude_exceptions":[],"stores":None,"min_score":55},
+ "natal":{"label":"Natal","include_keywords":["natal","natalino","natalina","papai noel","árvore de natal","arvore de natal","pisca","guirlanda","presente","kit presente","decoração natalina","decoracao natalina"],"exclude_keywords":[],"soft_exclude_keywords":[],"exclude_exceptions":[],"stores":None,"min_score":50},
+}
+def _load_segments_file():
+    p=os.path.join(os.path.dirname(os.path.abspath(CONFIG_PATH)),"segments.json")
+    if os.path.exists(p):
+        try: return json.load(open(p))
+        except Exception as e: print("segments.json inválido:",e)
+    return {}
+SEGMENTS=dict(SEGMENTS_DEFAULT)
+SEGMENTS.update(_load_segments_file())   # segments.json (exemplo) pode ampliar
+SEGMENTS.update(C.get("segments") or {}) # config.json manda por último
+
+# ---------------------------------------------------------------- grupos
+# Formato novo: {"jid","name","segment"} — formato antigo (só a string do
+# JID) continua funcionando e usa o segmento padrão ("geral").
+def normalize_groups():
+    gs=[]
+    for g in C.get("groups") or []:
+        if isinstance(g,str):
+            gs.append({"jid":g,"name":g,"segment":C.get("default_segment","geral")})
+        elif isinstance(g,dict) and g.get("jid"):
+            d={"jid":g["jid"],"name":g.get("name") or g["jid"],
+               "segment":g.get("segment") or C.get("default_segment","geral"),
+               "agent":g.get("agent")}
+            for k in ("per_slot","daily_limit","min_score"):
+                if k in g: d[k]=g[k]
+            gs.append(d)
+    return gs
+GROUPS=normalize_groups()
+
+def segment_for(g):
+    name=g.get("segment") or "geral"
+    seg=SEGMENTS.get(name)
+    if seg is None:
+        print(f"aviso: segmento '{name}' não existe, usando 'geral' para {g.get('name')}")
+        seg=SEGMENTS["geral"]; name="geral"
+    eff={
+      "include_keywords": list(seg.get("include_keywords") or []),
+      # exclusão global (config antiga) + exclusão do segmento: sempre tiram
+      "exclude_keywords": list(dict.fromkeys(list(C.get("exclude_keywords") or [])+list(seg.get("exclude_keywords") or []))),
+      "soft_exclude_keywords": list(seg.get("soft_exclude_keywords") or []),
+      "exclude_exceptions": list(seg.get("exclude_exceptions") or []),
+      "stores": seg.get("stores") if seg.get("stores") is not None else C.get("stores"),
+      "min_score": seg.get("min_score") if seg.get("min_score") is not None else C.get("min_score",60),
+    }
+    if "min_score" in g: eff["min_score"]=g["min_score"]
+    return name, eff
+
+def matches(p, eff, agent=None):
+    if p.get("score",0) < eff["min_score"]: return False
+    if eff["stores"] and p.get("store") not in eff["stores"]: return False
+    # Curadoria do agente: nota mínima quando o produto tem avaliação.
+    # Produto sem informação suficiente não é publicado (regra do agente).
+    if agent:
+        mr=(agent.get("curation") or {}).get("min_rating")
+        if mr is not None and p.get("rating") is not None and p["rating"] < mr: return False
+    t=(p.get("title") or "").lower()
+    inc=eff["include_keywords"]
+    if inc and not any(k.lower() in t for k in inc): return False
+    if any(k.lower() in t for k in eff["exclude_keywords"]): return False
+    soft=[k for k in eff["soft_exclude_keywords"] if k.lower() in t]
+    if soft and not any(k.lower() in t for k in eff["exclude_exceptions"]):
+        return False
+    return True
+
+# ---------------------------------------------------------------- envio
 def load():
     r=requests.get(URL,timeout=30); r.raise_for_status(); return r.json()["items"]
-def text(p): return f"🔥 {p['title'][:80]}\n💰 R$ {p['price']:.2f}\n👉 {p['link']}"
-def ok_to_send(pid,g):
+def next_opener(agent, grp):
+    # Varia a abertura e não repete a última usada no grupo (a última fica
+    # guardada no banco, então a rotação sobrevive entre execuções).
+    ops=(agent.get("voice") or {}).get("openers") or []
+    if not ops: return ""
+    row=db.execute("select v from meta where k=?",(f"opener:{grp}",)).fetchone()
+    last=int(row[0]) if row else -1
+    choices=[i for i in range(len(ops)) if i!=last] or list(range(len(ops)))
+    i=random.choice(choices)
+    db.execute("insert or replace into meta(k,v) values(?,?)",(f"opener:{grp}",str(i))); db.commit()
+    return ops[i]
+def text(p, agent=None, grp=""):
+    title=(p.get("title") or "")[:80]
+    price=p["price"]; old=p.get("old") or price
+    if agent is None:
+        return f"🔥 {title}\n💰 R$ {price:.2f}\n👉 {p['link']}"
+    lines=[]
+    op=next_opener(agent, grp)
+    if op: lines.append(op)
+    lines.append("")
+    lines.append(f"🛍️ {title}")
+    # Preço anterior só quando confirmado (maior que o preço atual).
+    if old>price: lines.append(f"💰 De R$ {old:.2f} por R$ {price:.2f}")
+    else: lines.append(f"💰 R$ {price:.2f}")
+    lines.append(f"👉 {p['link']}")
+    disc=agent.get("disclaimer")
+    if disc: lines.append(""); lines.append(f"⚠️ {disc}")
+    return "\n".join(lines)
+def ok_to_send(pid,g,limit):
     now=time.time()
     if db.execute("select 1 from sends where pid=? and grp=? and status='ok' and ts>?",(pid,g,now-C["cooldown_hours"]*3600)).fetchone(): return False
     d0=dt.datetime.now(TZ).replace(hour=0,minute=0,second=0).timestamp()
     n=db.execute("select count(*) from sends where grp=? and status='ok' and ts>?",(g,d0)).fetchone()[0]
-    return n<C["daily_limit"]
-def send(g,p):
+    return n<limit
+def send(g,p,agent=None):
+    msg=text(p,agent,g["jid"])
     err=""
     for a in range(3):
         try:
-            if DRY: print("[DRY]",g,p["title"][:50]); return log(p,g,"ok","dry")
-            r=requests.post(SENDER+"/send",headers=H,json={"jid":g,"text":text(p),"image":p.get("image")},timeout=60)
-            if r.ok: return log(p,g,"ok","")
+            if DRY: print("[DRY]",g["name"]); print(msg); print("---"); return log(p,g["jid"],"ok","dry")
+            r=requests.post(SENDER+"/send",headers=H,json={"jid":g["jid"],"text":msg,"image":p.get("image")},timeout=60)
+            if r.ok: return log(p,g["jid"],"ok","")
             err=r.text
         except Exception as e: err=str(e)
         time.sleep(10*(a+1))
-    log(p,g,"falha",err)
+    log(p,g["jid"],"falha",err)
+def send_text(g, txt, kind):
+    # Mensagem de rotina do agente (bom_dia / encerramento): uma vez por dia.
+    key=f"{kind}:{g['jid']}:{dt.datetime.now(TZ).date()}"
+    if db.execute("select 1 from meta where k=?",(key,)).fetchone(): return False
+    if DRY:
+        print("[DRY]",g["name"],f"({kind})"); print(txt); print("---")
+    else:
+        try:
+            r=requests.post(SENDER+"/send",headers=H,json={"jid":g["jid"],"text":txt},timeout=60)
+            if not r.ok: print(f"falha {kind}:",r.text); return False
+        except Exception as e: print(f"falha {kind}:",e); return False
+    db.execute("insert or replace into meta(k,v) values(?,?)",(key,"1")); db.commit()
+    return True
 def log(p,g,st,err):
     db.execute("insert into sends(pid,grp,ts,status,err) values(?,?,?,?,?)",(p["id"],g,time.time(),st,err)); db.commit()
+def times_today():
+    tbd=C.get("times_by_day") or {}
+    return tbd.get(str(dt.datetime.now(TZ).weekday()), C["times"])
 def slot():
-    items=[p for p in load() if p["score"]>=C["min_score"] and (not C.get("stores") or p["store"] in C["stores"])]
-    for g in C["groups"]:
+    items=load()
+    today=times_today()
+    now_hm=dt.datetime.now(TZ).strftime("%H:%M")
+    # FORCE_ROUTINE=first|last serve só para testar a rotina sem esperar o horário.
+    force=os.getenv("FORCE_ROUTINE","")
+    for g in GROUPS:
+        agent=agent_for(g)
+        seg_name, eff = segment_for(g)
+        # Rotina do agente: bom dia no 1º horário do dia, encerramento no último.
+        is_first = force=="first" or (bool(today) and now_hm==min(today))
+        is_last = force=="last" or (bool(today) and now_hm==max(today))
+        routine=(agent or {}).get("routine") or {}
+        if agent and is_first and routine.get("bom_dia"):
+            send_text(g, routine["bom_dia"], "bom_dia")
+        per_slot=g.get("per_slot", C.get("per_slot",3))
+        daily=g.get("daily_limit", C.get("daily_limit",10))
+        sel=[p for p in items if matches(p,eff,agent)]
         n=0
-        for p in items:
-            if n>=C["per_slot"]: break
-            if not ok_to_send(p["id"],g): continue
-            send(g,p); n+=1; time.sleep(random.uniform(*C["jitter"]))
+        for p in sel:
+            if n>=per_slot: break
+            if not ok_to_send(p["id"],g["jid"],daily): continue
+            send(g,p,agent); n+=1; time.sleep(random.uniform(*C["jitter"]))
+        if agent and is_last and routine.get("encerramento"):
+            send_text(g, routine["encerramento"], "encerramento")
+        print(f"slot {g['name']} [{seg_name}]{' agente:'+g['agent'] if g.get('agent') else ''}: {n} enviados de {len(sel)} elegíveis")
 done=set()
-print("worker ativo | DRY_RUN =",DRY)
+print("worker ativo | DRY_RUN =",DRY,"| grupos:",", ".join(f"{g['name']}({g.get('segment')}/{g.get('agent') or 'sem-agente'})" for g in GROUPS))
+# Modo teste (GitHub Actions): RUN_ONCE=1 executa um slot e sai, em vez de
+# ficar em loop esperando o horário. Seguro com DRY_RUN=1: só imprime.
+if os.getenv("RUN_ONCE")=="1":
+    print("RUN_ONCE: executando um slot de teste e saindo")
+    try: slot()
+    except Exception as e: print("erro slot:",e)
+    raise SystemExit(0)
 while True:
     now=dt.datetime.now(TZ); key=(now.date(),now.strftime("%H:%M"))
-    if now.weekday() in C["days"] and now.strftime("%H:%M") in C["times"] and key not in done:
+    if now.weekday() in C["days"] and now.strftime("%H:%M") in times_today() and key not in done:
         done.add(key)
         try: slot()
         except Exception as e: print("erro slot:",e)
