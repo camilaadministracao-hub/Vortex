@@ -1,0 +1,208 @@
+# Teste do piloto automático do WhatsApp rodando no GitHub Actions (grátis).
+#
+# O que este teste responde (nesta ordem):
+#   1. O WhatsApp (Baileys) conecta a partir de um servidor do GitHub?
+#      Na VM da Muse a conexão ficava em loop "connecting -> close 408".
+#      Se aqui também ficar em loop, o GitHub está bloqueado igual e o
+#      caminho é outro (Fly.io / Oracle como empresa).
+#   2. Conectado, o sender lista os grupos? (GET /groups -> JID real do
+#      Garimpo das Amigas, para substituir o COLE_AQUI_O_ID@g.us.)
+#   3. O worker escolhe as ofertas certas? (RUN_ONCE + DRY_RUN=1: só imprime,
+#      não envia nada.)
+#
+# Como rodar (primeira vez — pareamento por código):
+#   1. No GitHub: Settings > Secrets and variables > Actions > New secret:
+#        PAIR_NUMBER = número do WhatsApp que vai enviar, só dígitos com
+#                      código do país, ex.: 5551999999999
+#                      (ideal: número secundário; Baileys não é oficial e
+#                      há risco de banimento do número.)
+#      Opcional: SENDER_TOKEN (se vazio, o teste usa "vortex-teste-123").
+#   2. Actions > teste-whatsapp > Run workflow > modo "conexao" > Run.
+#   3. Fique com o celular na mão e acompanhe o log do job: o código de
+#      pareamento (8 caracteres, ex.: ABCD-1234) aparece no log.
+#      No WhatsApp: Aparelhos conectados > Conectar um aparelho >
+#      "Conectar com número de telefone" > digite o código.
+#      O teste espera até 9 minutos pela conexão.
+#   4. Se conectar, o log mostra "WhatsApp conectado" e a lista de grupos
+#      com o JID do Garimpo das Amigas. Nada é enviado no modo "conexao".
+#
+# Depois que conectar uma vez:
+#   - O job salva a sessão (pasta sender/auth) como artifact "wa-auth".
+#   - Baixe o artifact, e crie o secret WA_AUTH_B64 com o conteúdo base64
+#     do arquivo wa-auth.tar.gz (ex.: base64 -w0 wa-auth.tar.gz).
+#   - Nas próximas execuções o sender restaura a sessão do secret e não
+#     precisa parear de novo. Apague o artifact depois de criar o secret:
+#     ele contém as chaves da sessão do WhatsApp.
+#
+# Modo "envio-teste" (só depois que o modo "conexao" passar):
+#   - Exige o campo test_jid: o JID de destino do teste. Use o SEU número
+#     pessoal (ex.: 5551999999999@s.whatsapp.net) ou um grupo de teste.
+#   - Envia UMA única mensagem de teste. Nunca use o JID do Garimpo aqui
+#     até o piloto real estar aprovado.
+#
+# Este workflow NÃO envia ofertas sozinho e NÃO tem agendamento (cron).
+# O agendamento (autopilot.yml) só será criado se este teste passar.
+name: teste-whatsapp
+
+on:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "conexao = só conecta e lista grupos (nada é enviado). envio-teste = envia 1 mensagem para o test_jid."
+        required: true
+        default: "conexao"
+        type: choice
+        options: [conexao, envio-teste]
+      test_jid:
+        description: "Só para envio-teste. Ex.: 5551999999999@s.whatsapp.net (seu número) ou ID de grupo de teste terminando em @g.us"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: teste-whatsapp
+  cancel-in-progress: false
+
+jobs:
+  teste:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PRODUCTS_URL: https://camilaadministracao-hub.github.io/Vortex/products.json
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with: {node-version: "20"}
+
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+
+      # Restaura a sessão do WhatsApp salva no secret (após o 1º pareamento).
+      # Sem o secret, o sender inicia sem sessão e pede pareamento por código.
+      - name: Restaurar sessão do WhatsApp (se houver secret)
+        if: ${{ secrets.WA_AUTH_B64 != '' }}
+        run: |
+          printf '%s' "${{ secrets.WA_AUTH_B64 }}" | base64 -d > /tmp/auth.tar.gz
+          tar -xzf /tmp/auth.tar.gz -C sender
+          ls sender/auth
+
+      - name: Instalar dependências do sender
+        working-directory: sender
+        run: npm ci --omit=dev
+
+      - name: Iniciar sender em segundo plano
+        working-directory: sender
+        env:
+          SENDER_TOKEN: ${{ secrets.SENDER_TOKEN }}
+          PAIR_NUMBER: ${{ secrets.PAIR_NUMBER }}
+        run: |
+          TOKEN="${SENDER_TOKEN:-vortex-teste-123}"
+          echo "SENDER_TOKEN=$TOKEN" >> "$GITHUB_ENV"
+          SENDER_TOKEN="$TOKEN" nohup node index.js > ../sender.log 2>&1 &
+          echo $! > ../sender.pid
+          sleep 5
+          echo "--- início do log do sender ---"
+          cat ../sender.log
+
+      # Aguarda até 9 min: tempo de abrir o log, copiar o código e digitar
+      # no celular. O código expira se demorar demais: aí é só rodar de novo.
+      - name: Aguardar conexão com o WhatsApp
+        run: |
+          TOKEN="${SENDER_TOKEN:-vortex-teste-123}"
+          CODIGO_MOSTRADO=""
+          for i in $(seq 1 54); do
+            if grep -q "CODIGO DE PAREAMENTO:" sender.log && [ -z "$CODIGO_MOSTRADO" ]; then
+              echo "=================================================="
+              grep "CODIGO DE PAREAMENTO:" sender.log | tail -1
+              echo "Digite este código no WhatsApp: Aparelhos conectados > Conectar com número de telefone"
+              echo "=================================================="
+              CODIGO_MOSTRADO="sim"
+            fi
+            RESP=$(curl -s -H "x-token: $TOKEN" http://127.0.0.1:3000/status || echo '{"ready":false}')
+            echo "tentativa $i/54 status: $RESP"
+            if echo "$RESP" | grep -q '"ready":true'; then
+              echo "CONECTADO=true" >> "$GITHUB_ENV"
+              echo "WhatsApp conectado!"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "--- log final do sender ---"
+          cat sender.log
+          echo "::error::WhatsApp não conectou em 9 minutos. Veja o log acima: se ficou em loop 'connecting -> close 408', o IP do GitHub também está bloqueado para o WhatsApp."
+          exit 1
+
+      - name: Listar grupos (para descobrir o JID real do Garimpo)
+        run: |
+          TOKEN="${SENDER_TOKEN:-vortex-teste-123}"
+          curl -s -H "x-token: $TOKEN" http://127.0.0.1:3000/groups | tee groups.json
+          echo ""
+          echo "Copie o \"id\" do grupo Garimpo das Amigas acima para worker/config.json"
+
+      # Roda 1 slot em simulação (DRY_RUN=1: só imprime, não envia).
+      # Usa uma cópia do config com jitter curto e 3 ofertas por slot só
+      # para o teste ser rápido; o config real não é alterado. O intervalo
+      # de 60-90s entre ofertas só vale no piloto real.
+      - name: Testar escolha de ofertas (worker, 1 slot, sem enviar)
+        working-directory: worker
+        run: |
+          mkdir -p data
+          pip install requests -q
+          python -c "
+          import json
+          c = json.load(open('config.json'))
+          c['jitter'] = [2, 5]
+          c['per_slot'] = 3
+          json.dump(c, open('config-teste.json', 'w'))
+          "
+          # config-teste.json fica na mesma pasta que agents.json, para o
+          # worker encontrar o agente do grupo.
+          RUN_ONCE=1 DRY_RUN=1 CONFIG=config-teste.json PRODUCTS_URL="$PRODUCTS_URL" python -u worker.py
+
+      - name: Enviar 1 mensagem de teste (só no modo envio-teste)
+        if: ${{ inputs.modo == 'envio-teste' && inputs.test_jid != '' }}
+        run: |
+          TOKEN="${SENDER_TOKEN:-vortex-teste-123}"
+          python -c "
+          import json, urllib.request
+          req = urllib.request.Request('http://127.0.0.1:3000/send',
+              data=json.dumps({'jid': '''${{ inputs.test_jid }}''',
+                  'text': 'Teste Vórtex 🤖 Se você recebeu esta mensagem, o piloto automático pelo GitHub Actions funciona. Foi só um teste, sem ofertas.'}).encode(),
+              headers={'x-token': '$TOKEN', 'Content-Type': 'application/json'})
+          print(urllib.request.urlopen(req, timeout=60).read().decode())
+          "
+
+      # Empacota a sessão para virar o secret WA_AUTH_B64 (ver o cabeçalho).
+      - name: Empacotar sessão do WhatsApp
+        if: always()
+        run: |
+          if [ -f sender/auth/creds.json ]; then
+            tar -czf /tmp/wa-auth.tar.gz -C sender auth
+            echo "sessão empacotada em /tmp/wa-auth.tar.gz"
+          else
+            echo "sem creds.json: nada para empacotar"
+          fi
+
+      - name: Salvar log do sender
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sender-log
+          path: sender.log
+          retention-days: 7
+
+      - name: Salvar sessão do WhatsApp (artifact — apagar após criar o secret)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wa-auth
+          path: /tmp/wa-auth.tar.gz
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Parar sender
+        if: always()
+        run: kill "$(cat sender.pid)" 2>/dev/null || true
