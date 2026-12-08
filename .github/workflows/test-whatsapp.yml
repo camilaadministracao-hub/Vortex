@@ -37,8 +37,10 @@
 # Modo "envio-teste" (só depois que o modo "conexao" passar):
 #   - Exige o campo test_jid: o JID de destino do teste. Use o SEU número
 #     pessoal (ex.: 5551999999999@s.whatsapp.net) ou um grupo de teste.
-#   - Envia UMA única mensagem de teste. Nunca use o JID do Garimpo aqui
-#     até o piloto real estar aprovado.
+#   - Envia UMA oferta real (formatada pelo agente do grupo) para esse
+#     número, para você ver exatamente como chegaria no grupo — e nada
+#     vai para o grupo. O envio de teste não consome o cooldown nem o
+#     limite diário do grupo.
 #
 # Este workflow NÃO envia ofertas sozinho e NÃO tem agendamento (cron).
 # O agendamento (autopilot.yml) só será criado se este teste passar.
@@ -162,18 +164,23 @@ jobs:
           # worker encontrar o agente do grupo.
           RUN_ONCE=1 DRY_RUN=1 CONFIG=config-teste.json PRODUCTS_URL="$PRODUCTS_URL" python -u worker.py
 
-      - name: Enviar 1 mensagem de teste (só no modo envio-teste)
+      # Envia 1 oferta REAL para o seu número, formatada pelo agente, para
+      # você ver exatamente como chegaria no grupo. Nada vai para o grupo.
+      - name: Enviar 1 oferta de teste para o seu número (só no modo envio-teste)
         if: ${{ inputs.modo == 'envio-teste' && inputs.test_jid != '' }}
+        working-directory: worker
+        env:
+          SENDER_TOKEN: ${{ secrets.SENDER_TOKEN }}
         run: |
           TOKEN="${SENDER_TOKEN:-vortex-teste-123}"
           python -c "
-          import json, urllib.request
-          req = urllib.request.Request('http://127.0.0.1:3000/send',
-              data=json.dumps({'jid': '''${{ inputs.test_jid }}''',
-                  'text': 'Teste Vórtex 🤖 Se você recebeu esta mensagem, o piloto automático pelo GitHub Actions funciona. Foi só um teste, sem ofertas.'}).encode(),
-              headers={'x-token': '$TOKEN', 'Content-Type': 'application/json'})
-          print(urllib.request.urlopen(req, timeout=60).read().decode())
+          import json
+          c = json.load(open('config-teste.json'))
+          c['jitter'] = [2, 5]
+          c['per_slot'] = 1
+          json.dump(c, open('config-teste.json', 'w'))
           "
+          RUN_ONCE=1 DRY_RUN=0 TEST_JID="${{ inputs.test_jid }}" SENDER_URL="http://127.0.0.1:3000" SENDER_TOKEN="$TOKEN" CONFIG=config-teste.json PRODUCTS_URL="$PRODUCTS_URL" python -u worker.py
 
       # Empacota a sessão para virar o secret WA_AUTH_B64 (ver o cabeçalho).
       - name: Empacotar sessão do WhatsApp
