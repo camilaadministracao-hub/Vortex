@@ -84,7 +84,18 @@ if E("SHOPEE_APP_ID"):
         try: items+=shopee(k); time.sleep(1)
         except Exception as e: print("Shopee erro:",e)
 d={i["id"]:i for i in items}
-items=sorted(d.values(),key=lambda x:-x["score"])[:200]
+items=list(d.values())
+# garante no mínimo 6 produtos por palavra-chave, para nenhuma categoria ficar
+# vazia só porque os produtos dela têm menos vendas/comissão; o resto completa
+# até 200 pelos maiores scores
+by_kw={}
+for i in items: by_kw.setdefault(i["cat"],[]).append(i)
+kept=[]; seen=set()
+for v in by_kw.values():
+    for i in sorted(v,key=lambda x:-x["score"])[:6]:
+        kept.append(i); seen.add(i["id"])
+rest=[i for i in sorted(items,key=lambda x:-x["score"]) if i["id"] not in seen]
+items=sorted((kept+rest)[:200],key=lambda x:-x["score"])
 if items:  # nunca sobrescreve com lista vazia
     json.dump({"updated":time.strftime("%Y-%m-%d %H:%M:%S"),"items":items},open(OUT,"w"),ensure_ascii=False)
 print(len(items),"produtos")
