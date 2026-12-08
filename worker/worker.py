@@ -155,7 +155,7 @@ def send(g,p,agent=None):
     err=""
     for a in range(3):
         try:
-            if DRY: print("[DRY]",g["name"]); print(msg); print("---"); return log(p,g["jid"],"ok","dry")
+            if DRY: print("[DRY]",g["name"]); print(msg); print("---"); return log(p,g["jid"],"dry","dry")
             r=requests.post(SENDER+"/send",headers=H,json={"jid":g["jid"],"text":msg,"image":p.get("image")},timeout=60)
             if r.ok: return log(p,g["jid"],"ok","")
             err=r.text
@@ -186,23 +186,31 @@ def slot():
     now_hm=dt.datetime.now(TZ).strftime("%H:%M")
     # FORCE_ROUTINE=first|last serve só para testar a rotina sem esperar o horário.
     force=os.getenv("FORCE_ROUTINE","")
+    # TEST_JID: modo teste de envio — manda 1 oferta real para um número de
+    # teste (ex.: o seu) em vez do grupo. O envio fica registrado com o JID
+    # de teste, então não consome o cooldown nem o limite diário do grupo.
+    test_jid=os.getenv("TEST_JID","")
     for g in GROUPS:
         agent=agent_for(g)
         seg_name, eff = segment_for(g)
+        dest=dict(g)
+        if test_jid:
+            dest["jid"]=test_jid
+            dest["name"]=g["name"]+" (teste p/ você)"
         # Rotina do agente: bom dia no 1º horário do dia, encerramento no último.
         is_first = force=="first" or (bool(today) and now_hm==min(today))
         is_last = force=="last" or (bool(today) and now_hm==max(today))
         routine=(agent or {}).get("routine") or {}
         if agent and is_first and routine.get("bom_dia"):
             send_text(g, routine["bom_dia"], "bom_dia")
-        per_slot=g.get("per_slot", C.get("per_slot",3))
+        per_slot=1 if test_jid else g.get("per_slot", C.get("per_slot",3))
         daily=g.get("daily_limit", C.get("daily_limit",10))
         sel=[p for p in items if matches(p,eff,agent)]
         n=0
         for p in sel:
             if n>=per_slot: break
-            if not ok_to_send(p["id"],g["jid"],daily): continue
-            send(g,p,agent); n+=1; time.sleep(random.uniform(*C["jitter"]))
+            if not ok_to_send(p["id"],dest["jid"],daily): continue
+            send(dest,p,agent); n+=1; time.sleep(random.uniform(*C["jitter"]))
         if agent and is_last and routine.get("encerramento"):
             send_text(g, routine["encerramento"], "encerramento")
         print(f"slot {g['name']} [{seg_name}]{' agente:'+g['agent'] if g.get('agent') else ''}: {n} enviados de {len(sel)} elegíveis")
