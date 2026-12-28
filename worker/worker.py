@@ -168,6 +168,11 @@ def send(g,p,agent=None):
         except Exception as e: err=str(e)
         time.sleep(10*(a+1))
     log(p,g["jid"],"falha",err); return False
+def pick_daily(v):
+    # Mensagem de rotina muda todo dia: lista gira pelo dia do ano.
+    if isinstance(v,list) and v:
+        return v[dt.datetime.now(TZ).timetuple().tm_yday % len(v)]
+    return v
 def send_text(g, txt, kind):
     # Mensagem de rotina do agente (bom_dia / encerramento): uma vez por dia.
     key=f"{kind}:{g['jid']}:{dt.datetime.now(TZ).date()}"
@@ -216,7 +221,7 @@ def slot(only=None):
         is_last = force=="last" or (bool(today) and now_hm==max(today))
         routine=(agent or {}).get("routine") or {}
         if agent and is_first and routine.get("bom_dia"):
-            send_text(g, routine["bom_dia"], "bom_dia")
+            send_text(g, pick_daily(routine["bom_dia"]), "bom_dia")
         per_slot=1 if test_jid else g.get("per_slot", C.get("per_slot",3))
         daily=g.get("daily_limit", C.get("daily_limit",10))
         sel=[p for p in items if matches(p,eff,agent)]
@@ -237,7 +242,7 @@ def slot(only=None):
             if not test_jid:
                 time.sleep(random.uniform(*(g.get("jitter") or C["jitter"])))
         if agent and is_last and routine.get("encerramento"):
-            send_text(g, routine["encerramento"], "encerramento")
+            send_text(g, pick_daily(routine["encerramento"]), "encerramento")
         print(f"slot {g['name']} [{seg_name}]{' agente:'+g['agent'] if g.get('agent') else ''}: {n} enviados de {len(sel)} elegíveis")
         # Teste de envio: 1 oferta de 1 grupo só, e sai. Sem isso ele
         # manda uma oferta por grupo configurado para o número de teste.
