@@ -1,0 +1,11 @@
+{
+  "name": "Vórtex",
+  "short_name": "Vórtex",
+  "start_url": "app.html",
+  "display": "standalone",
+  "background_color": "#0B3D2E",
+  "theme_color": "#0B3D2E",
+  "icons": [
+    {"src": "assets/vortex-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
