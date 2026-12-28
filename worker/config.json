@@ -18,6 +18,14 @@
    "jid": "COLE_AQUI_O_ID@g.us",
    "name": "Garimpo das Amigas",
    "segment": "mulheres"
+  },
+  {
+   "agent": "promos-da-cami",
+   "daily_limit": 20,
+   "jid": "COLE_AQUI_O_ID_CAMI_INDICA_CASA@g.us",
+   "name": "Cami Indica | Casa",
+   "per_slot": 5,
+   "segment": "casa"
   }
  ],
  "jitter": [
@@ -29,7 +37,18 @@
  "segments": {
   "beleza": {
    "exclude_exceptions": [],
-   "exclude_keywords": [],
+   "exclude_keywords": [
+    "natal",
+    "natalino",
+    "natalina",
+    "papai noel",
+    "guirlanda",
+    "pisca-pisca",
+    "presépio",
+    "presepio",
+    "panetone",
+    "boneco de neve"
+   ],
    "include_keywords": [
     "beleza",
     "maquiagem",
@@ -59,7 +78,10 @@
     "cutícula",
     "cuticula",
     "sabonete",
-    "banho"
+    "banho",
+    "esfoliante",
+    "vitamina c",
+    "body splash"
    ],
    "label": "Beleza e cuidado pessoal",
    "min_score": 55,
@@ -68,7 +90,18 @@
   },
   "casa": {
    "exclude_exceptions": [],
-   "exclude_keywords": [],
+   "exclude_keywords": [
+    "natal",
+    "natalino",
+    "natalina",
+    "papai noel",
+    "guirlanda",
+    "pisca-pisca",
+    "presépio",
+    "presepio",
+    "panetone",
+    "boneco de neve"
+   ],
    "include_keywords": [
     "airfryer",
     "air fryer",
@@ -108,7 +141,16 @@
     "banheiro",
     "quarto",
     "sala",
-    "varal"
+    "varal",
+    "decoracao",
+    "decoração",
+    "moveis",
+    "móveis",
+    "limpeza",
+    "utilidades",
+    "eletrodomesticos",
+    "eletrodomésticos",
+    "aspirador"
    ],
    "label": "Casa e cozinha",
    "min_score": 55,
@@ -117,7 +159,18 @@
   },
   "eletronicos": {
    "exclude_exceptions": [],
-   "exclude_keywords": [],
+   "exclude_keywords": [
+    "natal",
+    "natalino",
+    "natalina",
+    "papai noel",
+    "guirlanda",
+    "pisca-pisca",
+    "presépio",
+    "presepio",
+    "panetone",
+    "boneco de neve"
+   ],
    "include_keywords": [
     "smartwatch",
     "relógio inteligente",
@@ -163,7 +216,18 @@
   },
   "moda": {
    "exclude_exceptions": [],
-   "exclude_keywords": [],
+   "exclude_keywords": [
+    "natal",
+    "natalino",
+    "natalina",
+    "papai noel",
+    "guirlanda",
+    "pisca-pisca",
+    "presépio",
+    "presepio",
+    "panetone",
+    "boneco de neve"
+   ],
    "include_keywords": [
     "tênis",
     "tenis",
@@ -196,7 +260,11 @@
     "casaco",
     "biquíni",
     "biquini",
-    "lingerie"
+    "lingerie",
+    "salto",
+    "acessorios",
+    "acessórios",
+    "cinto"
    ],
    "label": "Moda e calçados",
    "min_score": 55,
@@ -238,10 +306,13 @@
     "arvore de natal",
     "pisca",
     "guirlanda",
-    "presente",
-    "kit presente",
     "decoração natalina",
-    "decoracao natalina"
+    "decoracao natalina",
+    "presépio",
+    "presepio",
+    "panetone",
+    "boneco de neve",
+    "pisca-pisca"
    ],
    "label": "Natal",
    "min_score": 50,
@@ -250,7 +321,18 @@
   },
   "pets": {
    "exclude_exceptions": [],
-   "exclude_keywords": [],
+   "exclude_keywords": [
+    "natal",
+    "natalino",
+    "natalina",
+    "papai noel",
+    "guirlanda",
+    "pisca-pisca",
+    "presépio",
+    "presepio",
+    "panetone",
+    "boneco de neve"
+   ],
    "include_keywords": [
     "pet",
     "cachorro",
@@ -276,7 +358,18 @@
   },
   "saude": {
    "exclude_exceptions": [],
-   "exclude_keywords": [],
+   "exclude_keywords": [
+    "natal",
+    "natalino",
+    "natalina",
+    "papai noel",
+    "guirlanda",
+    "pisca-pisca",
+    "presépio",
+    "presepio",
+    "panetone",
+    "boneco de neve"
+   ],
    "include_keywords": [
     "saúde",
     "saude",
@@ -298,7 +391,17 @@
     "umidificador",
     "inalador",
     "curativo",
-    "faixa"
+    "faixa",
+    "suplemento",
+    "whey",
+    "shake",
+    "creatina",
+    "colageno",
+    "colágeno",
+    "capsulas",
+    "cápsulas",
+    "proteina",
+    "proteína"
    ],
    "label": "Saúde",
    "min_score": 55,
@@ -307,8 +410,12 @@
   }
  },
  "stores": [
+  "shopee",
   "ml",
-  "shopee"
+  "amazon",
+  "shein",
+  "boticario",
+  "natura"
  ],
  "times": [
   "09:00",
