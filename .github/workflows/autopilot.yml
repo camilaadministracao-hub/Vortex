@@ -1,0 +1,183 @@
+# Piloto automático do Vórtex — Cami Indica | Casa.
+# Horários em UTC (Brasília = UTC-3):
+#   Seg-Sex 09:30, 13:00, 19:30, 20:30 | Sáb 09:30, 13:00, 17:30, 19:30
+#   Dom 10:30, 13:30, 19:30, 20:30
+# 5 ofertas por horário, até 20/dia, 60-90s entre mensagens.
+name: piloto-cami-indica
+
+on:
+  schedule:
+    - cron: "30 12 * * 1-5"
+    - cron: "0 16 * * 1-5"
+    - cron: "30 22 * * 1-5"
+    - cron: "30 23 * * 1-5"
+    - cron: "30 12 * * 6"
+    - cron: "0 16 * * 6"
+    - cron: "30 20 * * 6"
+    - cron: "30 22 * * 6"
+    - cron: "30 13 * * 0"
+    - cron: "30 16 * * 0"
+    - cron: "30 22 * * 0"
+    - cron: "30 23 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: piloto-whatsapp
+  cancel-in-progress: false
+
+jobs:
+  teste:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PRODUCTS_URL: https://camilaadministracao-hub.github.io/Vortex/products.json
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with: {node-version: "20"}
+
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+
+      # Restaura a sessão do WhatsApp salva no secret (após o 1º pareamento).
+      # Sem o secret, o sender inicia sem sessão e pede pareamento por código.
+      # (O GitHub não aceita `secrets` em `if:` — o teste é feito dentro do
+      # shell, com o secret passado por `env:`.)
+      - name: Restaurar sessão do WhatsApp (secret ou artefato criptografado)
+        env:
+          WA_AUTH_B64: ${{ secrets.WA_AUTH_B64 }}
+          WA_PASSPHRASE: ${{ secrets.WA_PASSPHRASE }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -n "$WA_AUTH_B64" ]; then
+            printf '%s' "$WA_AUTH_B64" | base64 -d > /tmp/auth.tar.gz
+            tar -xzf /tmp/auth.tar.gz -C sender
+            echo "sessão restaurada do secret WA_AUTH_B64"
+            exit 0
+          fi
+          if [ -n "$WA_PASSPHRASE" ]; then
+            # Baixa o artefato criptografado mais recente (wa-auth-enc) de
+            # runs anteriores e descriptografa com a senha do secret.
+            URL=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=wa-auth-enc&per_page=10" \
+              --jq '[.artifacts[] | select(.expired==false)] | sort_by(.created_at) | last | .archive_download_url // empty')
+            if [ -n "$URL" ]; then
+              curl -sL -H "Authorization: Bearer $GH_TOKEN" -o /tmp/enc.zip "$URL"
+              cd /tmp && unzip -o -q enc.zip && cd - >/dev/null
+              if [ -f /tmp/wa-auth.tar.gz.enc ]; then
+                openssl enc -d -aes-256-cbc -pbkdf2 -in /tmp/wa-auth.tar.gz.enc \
+                  -out /tmp/auth.tar.gz -pass env:WA_PASSPHRASE
+                tar -xzf /tmp/auth.tar.gz -C sender
+                echo "sessão restaurada do artefato criptografado"
+                exit 0
+              fi
+            fi
+            echo "sem artefato criptografado válido: sender vai pedir pareamento"
+            exit 0
+          fi
+          echo "sem secret de sessão: sender vai pedir pareamento por código"
+
+      - name: Instalar dependências do sender
+        working-directory: sender
+        run: npm ci --omit=dev
+
+      - name: Iniciar sender em segundo plano
+        working-directory: sender
+        env:
+          SENDER_TOKEN: ${{ secrets.SENDER_TOKEN }}
+          PAIR_NUMBER: ${{ secrets.PAIR_NUMBER }}
+        run: |
+          TOKEN="${SENDER_TOKEN:-vortex-teste-123}"
+          echo "SENDER_TOKEN=$TOKEN" >> "$GITHUB_ENV"
+          SENDER_TOKEN="$TOKEN" nohup node index.js > ../sender.log 2>&1 &
+          echo $! > ../sender.pid
+          sleep 5
+          echo "--- início do log do sender ---"
+          cat ../sender.log
+
+      # Aguarda até 9 min: tempo de abrir o log, copiar o código e digitar
+      # no celular. O código expira se demorar demais: aí é só rodar de novo.
+      - name: Aguardar conexão com o WhatsApp
+        run: |
+          TOKEN="${SENDER_TOKEN:-vortex-teste-123}"
+          CODIGO_MOSTRADO=""
+          for i in $(seq 1 54); do
+            if grep -q "CODIGO DE PAREAMENTO:" sender.log && [ -z "$CODIGO_MOSTRADO" ]; then
+              echo "=================================================="
+              grep "CODIGO DE PAREAMENTO:" sender.log | tail -1
+              echo "Digite este código no WhatsApp: Aparelhos conectados > Conectar com número de telefone"
+              echo "=================================================="
+              CODIGO_MOSTRADO="sim"
+            fi
+            RESP=$(curl -s -H "x-token: $TOKEN" http://127.0.0.1:3000/status || echo '{"ready":false}')
+            echo "tentativa $i/54 status: $RESP"
+            if echo "$RESP" | grep -q '"ready":true'; then
+              echo "CONECTADO=true" >> "$GITHUB_ENV"
+              echo "WhatsApp conectado!"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "--- log final do sender ---"
+          cat sender.log
+          echo "::error::WhatsApp não conectou em 9 minutos. Veja o log acima: se ficou em loop 'connecting -> close 408', o IP do GitHub também está bloqueado para o WhatsApp."
+          exit 1
+
+      - name: Restaurar histórico de envios
+        uses: actions/cache@v4
+        with:
+          path: worker/data
+          key: vortex-sends-${{ github.run_id }}
+          restore-keys: vortex-sends-
+
+      - name: Enviar ofertas do horário (Cami Indica | Casa)
+        working-directory: worker
+        env:
+          SENDER_TOKEN: ${{ secrets.SENDER_TOKEN }}
+        run: |
+          mkdir -p data
+          pip install requests -q
+          TOKEN="${SENDER_TOKEN:-vortex-teste-123}"
+          RUN_ONCE=1 DRY_RUN=0 ONLY_GROUP="120363414382082273@g.us" SENDER_URL="http://127.0.0.1:3000" SENDER_TOKEN="$TOKEN" CONFIG=config.json PRODUCTS_URL="$PRODUCTS_URL" python -u worker.py
+
+      # Empacota a sessão CRIPTOGRAFADA com a senha do secret WA_PASSPHRASE.
+      # O repositório é público: nunca subir a sessão sem criptografia.
+      - name: Empacotar sessão do WhatsApp (criptografada)
+        if: always()
+        env:
+          WA_PASSPHRASE: ${{ secrets.WA_PASSPHRASE }}
+        run: |
+          if [ -f sender/auth/creds.json ] && [ -n "$WA_PASSPHRASE" ]; then
+            tar -czf /tmp/wa-auth.tar.gz -C sender auth
+            openssl enc -aes-256-cbc -pbkdf2 -salt -in /tmp/wa-auth.tar.gz \
+              -out /tmp/wa-auth.tar.gz.enc -pass env:WA_PASSPHRASE
+            rm /tmp/wa-auth.tar.gz
+            echo "sessão empacotada e criptografada"
+          else
+            echo "sem creds.json ou sem WA_PASSPHRASE: nada para empacotar"
+          fi
+
+      - name: Salvar log do sender
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sender-log
+          path: sender.log
+          retention-days: 7
+
+      - name: Salvar sessão criptografada do WhatsApp
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wa-auth-enc
+          path: /tmp/wa-auth.tar.gz.enc
+          retention-days: 30
+          if-no-files-found: ignore
+
+      - name: Parar sender
+        if: always()
+        run: kill "$(cat sender.pid)" 2>/dev/null || true
