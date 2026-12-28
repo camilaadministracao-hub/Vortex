@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cami Indica | Casa — Achadinhos para o seu lar</title>
+<meta name="description" content="Achadinhos de organização, cozinha, limpeza e decoração selecionados a dedo. Entre grátis no grupo Cami Indica | Casa.">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --fundo1:#fbeef1; --fundo2:#eec9c4; --texto:#5b2a2a; --destaque:#a84a5b;
+    --dourado:#c98a7d; --timer-fundo:#5f272c; --timer-numero:#f7d9b8;
+    --botao1:#2ee06f; --botao2:#17a94c;
+  }
+  body{
+    font-family:'Segoe UI',Arial,sans-serif;color:var(--texto);min-height:100vh;
+    display:flex;align-items:center;justify-content:center;padding:28px 16px;
+    background:
+      radial-gradient(900px 500px at 15% -10%, rgba(255,214,224,.85), transparent 60%),
+      radial-gradient(800px 500px at 110% 110%, rgba(201,138,125,.45), transparent 55%),
+      linear-gradient(155deg,var(--fundo1) 0%,#f4d7de 48%,var(--fundo2) 100%);
+  }
+  .card{
+    position:relative;max-width:480px;width:100%;text-align:center;
+    background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(255,248,249,.86));
+    border:1px solid var(--dourado);border-radius:32px;
+    padding:26px 28px 34px;
+    box-shadow:0 30px 70px rgba(122,59,59,.22), inset 0 1px 0 rgba(255,255,255,.9);
+  }
+  .card::before{
+    content:"";position:absolute;inset:10px;border:1px solid rgba(201,138,125,.35);
+    border-radius:24px;pointer-events:none;
+  }
+  .logo{width:100%;max-width:400px;border-radius:22px;display:block;margin:2px auto 0;
+    box-shadow:0 14px 34px rgba(180,90,104,.20)}
+  .divider{display:flex;align-items:center;gap:14px;margin:26px 8px 0;color:#c98a7d}
+  .divider::before,.divider::after{content:"";flex:1;height:1px;
+    background:linear-gradient(90deg,transparent,rgba(201,138,125,.7),transparent)}
+  .divider span{font-size:15px}
+  .group{margin-top:18px;font-family:Georgia,'Times New Roman',serif;font-size:27px;letter-spacing:.4px}
+  .group strong{color:var(--destaque);font-weight:600}
+  p.desc{margin:14px auto 0;max-width:390px;font-size:16.5px;line-height:1.65;color:#6d4440}
+  ul{list-style:none;margin:24px auto 4px;text-align:left;max-width:350px}
+  ul li{position:relative;padding:9px 0 9px 40px;font-size:16px;color:#5f3535;
+    border-bottom:1px solid rgba(201,138,125,.18)}
+  ul li:last-child{border-bottom:none}
+  ul li::before{
+    content:"✓";position:absolute;left:2px;top:50%;transform:translateY(-50%);
+    width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(145deg,#e8b4a6,var(--dourado));color:#fff;font-size:14px;font-weight:700;
+    box-shadow:0 6px 14px rgba(201,138,125,.35);
+  }
+  .timer{
+    margin-top:26px;border-radius:20px;padding:18px 14px 16px;color:#ffe9ee;
+    background:linear-gradient(150deg,#8a4448,var(--timer-fundo) 70%);
+    border:1px solid rgba(232,180,166,.5);
+    box-shadow:0 16px 34px rgba(95,39,44,.30), inset 0 1px 0 rgba(255,255,255,.18);
+  }
+  .timer .label{font-size:12px;letter-spacing:2.5px;text-transform:uppercase;color:#f0c9c2}
+  .timer .clock{
+    font-family:Georgia,'Times New Roman',serif;font-size:42px;letter-spacing:5px;margin-top:6px;
+    color:var(--timer-numero);font-variant-numeric:tabular-nums;text-shadow:0 2px 14px rgba(247,217,184,.35);
+  }
+  a.cta{
+    display:block;margin-top:20px;text-decoration:none;color:#fff;
+    font-weight:700;font-size:18px;letter-spacing:.6px;padding:18px 20px;border-radius:999px;
+    background:linear-gradient(160deg,var(--botao1),var(--botao2));
+    box-shadow:0 16px 34px rgba(23,169,76,.35), inset 0 1px 0 rgba(255,255,255,.45);
+  }
+  a.cta:active{transform:scale(.98)}
+  .free{margin-top:14px;font-size:13.5px;letter-spacing:.4px;color:#9a6a62}
+  .note{margin:22px auto 0;max-width:390px;font-size:12.5px;line-height:1.65;color:#a07a72}
+  #editor{display:none;margin-top:22px;text-align:left;background:rgba(255,255,255,.75);
+    border:1px dashed var(--dourado);border-radius:18px;padding:16px;font-size:14px}
+  #editor h2{font-size:15px;margin-bottom:12px;color:var(--destaque)}
+  #editor label{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0}
+  #editor input[type=color]{width:52px;height:32px;border:none;background:none;cursor:pointer}
+  #editor button{width:100%;margin-top:12px;padding:12px;border:none;border-radius:999px;cursor:pointer;
+    background:var(--destaque);color:#fff;font-weight:700;font-size:14px}
+  #editor .hint{margin-top:10px;font-size:12px;line-height:1.5;color:#9a6a62}
+</style>
+</head>
+<body>
+  <main class="card">
+    <img class="logo" src="assets/cami-indica-logo.jpg" alt="Cami Indica — Achadinhos, Ofertas e Cupons. Sua curadoria de boas escolhas!">
+
+    <div class="divider"><span>✦</span></div>
+
+    <div class="group">Grupo <strong>Cami Indica | Casa</strong></div>
+    <p class="desc">Achadinhos selecionados a dedo pra deixar tua casa mais prática, organizada e bonita — sem gastar muito.</p>
+
+    <ul>
+      <li>Organização e cozinha prática</li>
+      <li>Limpeza e utilidades do dia a dia</li>
+      <li>Decoração acessível</li>
+      <li>Ofertas das maiores lojas da internet</li>
+    </ul>
+
+    <div class="timer">
+      <div class="label">Próxima leva de ofertas em</div>
+      <div class="clock" id="clock">--:--:--</div>
+    </div>
+
+    <a class="cta" href="https://chat.whatsapp.com/JDDZqy0xPQa4kiEtbytqXV?s=cl&amp;p=a&amp;iam=2">ENTRAR NO GRUPO GRÁTIS</a>
+    <div class="free">Entrada gratuita &nbsp;•&nbsp; Só a Cami posta as ofertas</div>
+
+    <section id="editor" aria-label="Personalizar cores">
+      <h2>🎨 Personalizar cores da página</h2>
+      <label>Fundo claro <input type="color" data-var="--fundo1" data-param="fundo1"></label>
+      <label>Fundo rosé <input type="color" data-var="--fundo2" data-param="fundo2"></label>
+      <label>Texto <input type="color" data-var="--texto" data-param="texto"></label>
+      <label>Destaque <input type="color" data-var="--destaque" data-param="destaque"></label>
+      <label>Dourado / bordas <input type="color" data-var="--dourado" data-param="dourado"></label>
+      <label>Fundo do temporizador <input type="color" data-var="--timer-fundo" data-param="timer"></label>
+      <label>Números do temporizador <input type="color" data-var="--timer-numero" data-param="numeros"></label>
+      <label>Botão (início) <input type="color" data-var="--botao1" data-param="botao1"></label>
+      <label>Botão (fim) <input type="color" data-var="--botao2" data-param="botao2"></label>
+      <button type="button" id="copiar-tema">Copiar link com estas cores</button>
+      <p class="hint">As cores viajam no próprio link. Quem abre o link copiado vê a página exatamente assim — sem precisar mexer em código.</p>
+    </section>
+
+    <p class="note">Preço e disponibilidade das ofertas podem mudar. Os links compartilhados no grupo são de afiliada — você não paga nada a mais por eles.</p>
+  </main>
+<script>
+  // Tema personalizável: cores vêm dos parâmetros do link (?destaque=7a3b3b&botao1=...)
+  // e o painel de edição abre com ?editar=1 — base do recurso vendável do Vórtex.
+  var PARAMS = {fundo1:'--fundo1', fundo2:'--fundo2', texto:'--texto', destaque:'--destaque',
+    dourado:'--dourado', timer:'--timer-fundo', numeros:'--timer-numero',
+    botao1:'--botao1', botao2:'--botao2'};
+  var qs = new URLSearchParams(location.search);
+  Object.keys(PARAMS).forEach(function(k){
+    var v = qs.get(k);
+    if (v && /^[0-9a-fA-F]{6}$/.test(v)) document.documentElement.style.setProperty(PARAMS[k], '#' + v);
+  });
+  if (qs.get('editar') === '1'){
+    var ed = document.getElementById('editor');
+    ed.style.display = 'block';
+    ed.querySelectorAll('input[type=color]').forEach(function(inp){
+      var atual = getComputedStyle(document.documentElement).getPropertyValue(inp.dataset.var).trim();
+      if (/^#[0-9a-fA-F]{6}$/.test(atual)) inp.value = atual;
+      inp.addEventListener('input', function(){
+        document.documentElement.style.setProperty(inp.dataset.var, inp.value);
+      });
+    });
+    document.getElementById('copiar-tema').addEventListener('click', function(){
+      var url = new URL(location.href);
+      url.searchParams.delete('editar');
+      ed.querySelectorAll('input[type=color]').forEach(function(inp){
+        url.searchParams.set(inp.dataset.param, inp.value.replace('#',''));
+      });
+      var btn = this;
+      function feito(){ btn.textContent = 'Link copiado! ✓'; setTimeout(function(){ btn.textContent = 'Copiar link com estas cores'; }, 2500); }
+      if (navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(url.toString()).then(feito, function(){ prompt('Copie o link:', url.toString()); });
+      } else { prompt('Copie o link:', url.toString()); }
+    });
+  }
+
+  // Temporizador real: conta até o próximo horário de ofertas do grupo
+  // (seg–sex 9h/12h30/19h/21h, sáb 9h/12h30/17h/19h, dom 9h/13h/19h/21h).
+  var SLOTS = {0:[[9,0],[13,0],[19,0],[21,0]], 6:[[9,0],[12,30],[17,0],[19,0]]};
+  var WEEKDAY = [[9,0],[12,30],[19,0],[21,0]];
+  function nextSlot(now){
+    for (var add = 0; add < 8; add++){
+      var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + add);
+      var slots = SLOTS[d.getDay()] || WEEKDAY;
+      for (var i = 0; i < slots.length; i++){
+        var t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), slots[i][0], slots[i][1], 0);
+        if (t > now) return t;
+      }
+    }
+  }
+  function pad(n){ return (n < 10 ? '0' : '') + n; }
+  function tick(){
+    var now = new Date();
+    var diff = Math.max(0, nextSlot(now) - now);
+    var h = Math.floor(diff / 3600000);
+    var m = Math.floor(diff % 3600000 / 60000);
+    var s = Math.floor(diff % 60000 / 1000);
+    document.getElementById('clock').textContent = pad(h) + ':' + pad(m) + ':' + pad(s);
+  }
+  tick();
+  setInterval(tick, 1000);
+</script>
+</body>
+</html>
