@@ -221,10 +221,19 @@ def slot(only=None):
         for p in sel:
             if n>=per_slot: break
             if not ok_to_send(p["id"],dest["jid"],daily): continue
-            send(dest,p,agent); n+=1; time.sleep(random.uniform(*(g.get("jitter") or C["jitter"])))
+            # No teste para o próprio número, vai só texto (sem imagem):
+            # baixar a imagem pode travar o envio e a mensagem para si
+            # mesmo nem sempre aparece com foto.
+            pp=dict(p, image=None) if test_jid else p
+            send(dest,pp,agent); n+=1
+            if not test_jid:
+                time.sleep(random.uniform(*(g.get("jitter") or C["jitter"])))
         if agent and is_last and routine.get("encerramento"):
             send_text(g, routine["encerramento"], "encerramento")
         print(f"slot {g['name']} [{seg_name}]{' agente:'+g['agent'] if g.get('agent') else ''}: {n} enviados de {len(sel)} elegíveis")
+        # Teste de envio: 1 oferta de 1 grupo só, e sai. Sem isso ele
+        # manda uma oferta por grupo configurado para o número de teste.
+        if test_jid: break
 done=set()
 print("worker ativo | DRY_RUN =",DRY,"| grupos:",", ".join(f"{g['name']}({g.get('segment')}/{g.get('agent') or 'sem-agente'})" for g in GROUPS))
 # Modo teste (GitHub Actions): RUN_ONCE=1 executa um slot e sai, em vez de
