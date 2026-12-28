@@ -135,6 +135,27 @@ def text(p, agent=None, grp=""):
     price=p["price"]; old=p.get("old") or price
     if agent is None:
         return f"🔥 {title}\n💰 R$ {price:.2f}\n👉 {p['link']}"
+    store=(p.get("store") or "").lower()
+    sl=C.get("store_links") or {}
+    def br(v): return f"{v:,.2f}".replace(",","X").replace(".",",").replace("X",".")
+    if store=="shopee":
+        lines=[f"🛍️{title}",""]
+        if old>price: lines.append(f"~de R$ {br(old)}~")
+        lines.append(f"💸por R$ {br(price)} 🔥")
+        lines+=["",f"🛒 {p['link']}"]
+        if sl.get("shopee_cupons"): lines+=["",f"🏷️ RESGATE OS CUPONS: {sl['shopee_cupons']}"]
+        if sl.get("shopee_vip"): lines+=["","👑 ASSINE SHOPEE VIP E TENHA OFERTAS EXCLUSIVAS:",sl["shopee_vip"]]
+        return "\n".join(lines)
+    if store=="amazon":
+        lines=[f"🛍️{title}",""]
+        if p.get("price_display") is not False and price:
+            if old>price: lines.append(f"~de R$ {br(old)}~")
+            lines.append(f"💸por R$ {br(price)} 🔥")
+        lines+=["",f"Compre aqui: {p['link']}"]
+        if sl.get("amazon_prime"): lines+=["",f"👑 *VIRE PRIME*: O primeiro mês é gratuito e pode cancelar quando você quiser {sl['amazon_prime']}"]
+        if sl.get("amazon_ofertas"): lines+=["",f"*🔥APROVEITE TODAS AS OFERTAS QUE SELECIONAMOS:* {sl['amazon_ofertas']}"]
+        lines+=["","*afiliado"]
+        return "\n".join(lines)
     lines=[]
     op=next_opener(agent, grp)
     if op: lines.append(op)
