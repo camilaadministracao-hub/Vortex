@@ -4,9 +4,16 @@ const TOKEN=process.env.SENDER_TOKEN||""; let sock,ready=false;
 async function start(){
   const {state,saveCreds}=await useMultiFileAuthState("auth"); const {version}=await fetchLatestBaileysVersion();
   sock=makeWASocket({version,auth:state,logger:pino({level:"silent"})});
+  let pairAsked=false;
   sock.ev.on("creds.update",saveCreds);
-  sock.ev.on("connection.update",({connection,lastDisconnect,qr})=>{
+  sock.ev.on("connection.update",async({connection,lastDisconnect,qr})=>{
+    console.log("EVENTO CONEXAO:",connection,"qr:",!!qr,lastDisconnect?("code="+(lastDisconnect?.error?.output?.statusCode||"?")):"");
     if(qr) qrcode.generate(qr,{small:true});
+    if(qr && !pairAsked && !state.creds.registered && process.env.PAIR_NUMBER){
+      pairAsked=true;
+      try{ const code=await sock.requestPairingCode(process.env.PAIR_NUMBER); console.log("CODIGO DE PAREAMENTO:",code); }
+      catch(e){ console.log("erro pareamento:",String(e.message||e)); pairAsked=false; }
+    }
     if(connection==="open"){ready=true;console.log("WhatsApp conectado");}
     if(connection==="close"){ready=false;
       const code=lastDisconnect?.error?.output?.statusCode;
