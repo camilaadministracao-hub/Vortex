@@ -205,6 +205,7 @@ def slot(only=None):
     # de teste, então não consome o cooldown nem o limite diário do grupo.
     test_jid=os.getenv("TEST_JID","")
     for g in GROUPS:
+        if g.get("paused"): continue
         if only is not None and g["jid"] not in only: continue
         # Teste direto num grupo: TEST_JID é o JID do grupo e só ele roda,
         # com o agente/segmento dele. Teste num número: primeiro grupo.
