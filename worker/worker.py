@@ -254,8 +254,16 @@ print("worker ativo | DRY_RUN =",DRY,"| grupos:",", ".join(f"{g['name']}({g.get(
 if os.getenv("RUN_ONCE")=="1":
     print("RUN_ONCE: executando um slot e saindo")
     only=os.getenv("ONLY_GROUP","")
-    try: slot(only={only} if only else None)
-    except Exception as e: print("erro slot:",e)
+    rotina=os.getenv("ROUTINE","")
+    if rotina in ("bom_dia","encerramento"):
+        # Mensagem de rotina em horário fixo (08:00 / 22:00), sem ofertas.
+        for g in GROUPS:
+            if only and g["jid"]!=only: continue
+            ag=agent_for(g); r=(ag or {}).get("routine") or {}
+            if r.get(rotina): send_text(g,pick_daily(r[rotina]),rotina)
+    else:
+        try: slot(only={only} if only else None)
+        except Exception as e: print("erro slot:",e)
     raise SystemExit(0)
 while True:
     now=dt.datetime.now(TZ); hm=now.strftime("%H:%M")
