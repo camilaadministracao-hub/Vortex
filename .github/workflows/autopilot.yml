@@ -19,6 +19,8 @@ on:
     - cron: "30 16 * * 0"
     - cron: "30 22 * * 0"
     - cron: "30 23 * * 0"
+    - cron: "0 11 * * *"
+    - cron: "0 1 * * *"
   workflow_dispatch:
 
 permissions:
@@ -142,7 +144,12 @@ jobs:
           mkdir -p data
           pip install requests -q
           TOKEN="${SENDER_TOKEN:-vortex-teste-123}"
-          RUN_ONCE=1 DRY_RUN=0 ONLY_GROUP="120363414382082273@g.us" SENDER_URL="http://127.0.0.1:3000" SENDER_TOKEN="$TOKEN" CONFIG=config.json PRODUCTS_URL="$PRODUCTS_URL" python -u worker.py
+          ROTINA=""
+          case "${{ github.event.schedule }}" in
+            "0 11 * * *") ROTINA="bom_dia";;
+            "0 1 * * *") ROTINA="encerramento";;
+          esac
+          RUN_ONCE=1 DRY_RUN=0 ROUTINE="$ROTINA" ONLY_GROUP="120363414382082273@g.us" SENDER_URL="http://127.0.0.1:3000" SENDER_TOKEN="$TOKEN" CONFIG=config.json PRODUCTS_URL="$PRODUCTS_URL" python -u worker.py
 
       # Empacota a sessão CRIPTOGRAFADA com a senha do secret WA_PASSPHRASE.
       # O repositório é público: nunca subir a sessão sem criptografia.
