@@ -1,0 +1,8 @@
+{
+  "updated": "2026-12-28",
+  "nota": "Cupons oficiais das lojas + códigos de campanha que a Camila pegar nas centrais de afiliados. Nunca inventar código.",
+  "cupons": [
+    {"loja": "shopee", "titulo": "Cupons oficiais da Shopee", "link": "https://shopee.com.br/m/cupons-de-desconto", "codigo": null},
+    {"loja": "ml", "titulo": "Cupons oficiais do Mercado Livre", "link": "https://www.mercadolivre.com.br/cupons", "codigo": null}
+  ]
+}
