@@ -242,8 +242,9 @@ print("worker ativo | DRY_RUN =",DRY,"| grupos:",", ".join(f"{g['name']}({g.get(
 # Modo teste (GitHub Actions): RUN_ONCE=1 executa um slot e sai, em vez de
 # ficar em loop esperando o horário. Seguro com DRY_RUN=1: só imprime.
 if os.getenv("RUN_ONCE")=="1":
-    print("RUN_ONCE: executando um slot de teste e saindo")
-    try: slot()
+    print("RUN_ONCE: executando um slot e saindo")
+    only=os.getenv("ONLY_GROUP","")
+    try: slot(only={only} if only else None)
     except Exception as e: print("erro slot:",e)
     raise SystemExit(0)
 while True:
