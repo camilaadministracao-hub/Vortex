@@ -18,7 +18,7 @@
    "note": "Só entra o que o worker indicaria para uma amiga: preço, avaliação e desconto vêm do catálogo; nada é inventado. Produto sem informação suficiente não é publicado.",
    "old_price_only_if_higher": true
   },
-  "disclaimer": "Preço e disponibilidade podem mudar. Link de afiliada — você não paga nada a mais por ele.",
+  "disclaimer": "Preço e disponibilidade podem mudar.",
   "name": "Garimpo das Amigas",
   "palette": {
    "marrom_rosado": "#78636A",
@@ -75,7 +75,7 @@
    "note": "Só entra oferta com preço, avaliação e desconto vindos do catálogo; nada é inventado. Produto sem informação suficiente não é publicado.",
    "old_price_only_if_higher": true
   },
-  "disclaimer": "Preço e disponibilidade podem mudar. Link de afiliado — você não paga nada a mais por ele.",
+  "disclaimer": "Preço e disponibilidade podem mudar.",
   "name": "Cami Indica | Casa",
   "palette": {
    "rosa_blush": "#F6DDE3",
