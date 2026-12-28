@@ -15,17 +15,58 @@
  "groups": [
   {
    "agent": "garimpo-das-amigas",
-   "jid": "COLE_AQUI_O_ID@g.us",
+   "jid": "120363415239971775@g.us",
    "name": "Garimpo das Amigas",
-   "segment": "mulheres"
+   "per_slot": 5,
+   "segment": "mulheres",
+   "times": [
+    "09:00",
+    "12:30",
+    "19:00",
+    "20:00"
+   ],
+   "times_by_day": {
+    "5": [
+     "09:00",
+     "12:30",
+     "17:00",
+     "19:00"
+    ],
+    "6": [
+     "10:00",
+     "13:00",
+     "19:00",
+     "20:00"
+    ]
+   }
   },
   {
    "agent": "promos-da-cami",
    "daily_limit": 20,
-   "jid": "COLE_AQUI_O_ID_CAMI_INDICA_CASA@g.us",
+   "jid": "120363414382082273@g.us",
    "name": "Cami Indica | Casa",
    "per_slot": 5,
-   "segment": "casa"
+   "segment": "casa",
+   "times": [
+    "09:30",
+    "13:00",
+    "19:30",
+    "20:30"
+   ],
+   "times_by_day": {
+    "5": [
+     "09:30",
+     "13:00",
+     "17:30",
+     "19:30"
+    ],
+    "6": [
+     "10:30",
+     "13:30",
+     "19:30",
+     "20:30"
+    ]
+   }
   }
  ],
  "jitter": [

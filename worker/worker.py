@@ -72,7 +72,10 @@ def normalize_groups():
             d={"jid":g["jid"],"name":g.get("name") or g["jid"],
                "segment":g.get("segment") or C.get("default_segment","geral"),
                "agent":g.get("agent")}
-            for k in ("per_slot","daily_limit","min_score"):
+            # Calendário por grupo: cada grupo pode ter seus próprios dias,
+            # horários (gerais e por dia da semana), volume e intervalo.
+            # O que o grupo não definir, herda da configuração global.
+            for k in ("per_slot","daily_limit","min_score","times","times_by_day","days","jitter"):
                 if k in g: d[k]=g[k]
             gs.append(d)
     return gs
@@ -180,12 +183,15 @@ def send_text(g, txt, kind):
     return True
 def log(p,g,st,err):
     db.execute("insert into sends(pid,grp,ts,status,err) values(?,?,?,?,?)",(p["id"],g,time.time(),st,err)); db.commit()
-def times_today():
-    tbd=C.get("times_by_day") or {}
-    return tbd.get(str(dt.datetime.now(TZ).weekday()), C["times"])
-def slot():
+def times_today(g=None):
+    # Horários do grupo (se ele tiver os seus) ou os globais.
+    src=g if (g and (g.get("times") or g.get("times_by_day"))) else C
+    tbd=src.get("times_by_day") or {}
+    return tbd.get(str(dt.datetime.now(TZ).weekday()), src.get("times") or C["times"])
+def days_for(g=None):
+    return (g or {}).get("days") or C["days"]
+def slot(only=None):
     items=load()
-    today=times_today()
     now_hm=dt.datetime.now(TZ).strftime("%H:%M")
     # FORCE_ROUTINE=first|last serve só para testar a rotina sem esperar o horário.
     force=os.getenv("FORCE_ROUTINE","")
@@ -194,6 +200,8 @@ def slot():
     # de teste, então não consome o cooldown nem o limite diário do grupo.
     test_jid=os.getenv("TEST_JID","")
     for g in GROUPS:
+        if only is not None and g["jid"] not in only: continue
+        today=times_today(g)
         agent=agent_for(g)
         seg_name, eff = segment_for(g)
         dest=dict(g)
@@ -213,7 +221,7 @@ def slot():
         for p in sel:
             if n>=per_slot: break
             if not ok_to_send(p["id"],dest["jid"],daily): continue
-            send(dest,p,agent); n+=1; time.sleep(random.uniform(*C["jitter"]))
+            send(dest,p,agent); n+=1; time.sleep(random.uniform(*(g.get("jitter") or C["jitter"])))
         if agent and is_last and routine.get("encerramento"):
             send_text(g, routine["encerramento"], "encerramento")
         print(f"slot {g['name']} [{seg_name}]{' agente:'+g['agent'] if g.get('agent') else ''}: {n} enviados de {len(sel)} elegíveis")
@@ -227,9 +235,14 @@ if os.getenv("RUN_ONCE")=="1":
     except Exception as e: print("erro slot:",e)
     raise SystemExit(0)
 while True:
-    now=dt.datetime.now(TZ); key=(now.date(),now.strftime("%H:%M"))
-    if now.weekday() in C["days"] and now.strftime("%H:%M") in times_today() and key not in done:
-        done.add(key)
-        try: slot()
+    now=dt.datetime.now(TZ); hm=now.strftime("%H:%M")
+    # Cada grupo dispara no seu próprio calendário: só entram neste slot
+    # os grupos cujo dia/horário de agora bate com a agenda deles.
+    due={g["jid"] for g in GROUPS
+         if now.weekday() in days_for(g) and hm in times_today(g)
+         and (now.date(),hm,g["jid"]) not in done}
+    if due:
+        for jid in due: done.add((now.date(),hm,jid))
+        try: slot(only=due)
         except Exception as e: print("erro slot:",e)
     time.sleep(20)
