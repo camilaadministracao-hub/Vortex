@@ -201,6 +201,9 @@ def slot(only=None):
     test_jid=os.getenv("TEST_JID","")
     for g in GROUPS:
         if only is not None and g["jid"] not in only: continue
+        # Teste direto num grupo: TEST_JID é o JID do grupo e só ele roda,
+        # com o agente/segmento dele. Teste num número: primeiro grupo.
+        if test_jid.endswith("@g.us") and g["jid"]!=test_jid: continue
         today=times_today(g)
         agent=agent_for(g)
         seg_name, eff = segment_for(g)
@@ -224,7 +227,7 @@ def slot(only=None):
             # No teste para o próprio número, vai só texto (sem imagem):
             # baixar a imagem pode travar o envio e a mensagem para si
             # mesmo nem sempre aparece com foto.
-            pp=dict(p, image=None) if test_jid else p
+            pp=dict(p, image=None) if test_jid and not test_jid.endswith("@g.us") else p
             send(dest,pp,agent); n+=1
             if not test_jid:
                 time.sleep(random.uniform(*(g.get("jitter") or C["jitter"])))
