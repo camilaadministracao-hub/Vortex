@@ -261,7 +261,15 @@ ${S.grupos.map((g,i)=>`<div class="c">
 <div class="c m">O piloto automático respeita exatamente estes horários, por grupo. Intervalo entre mensagens: 60 a 90 segundos, para parecer humano e proteger o número.</div>`};
 S.pmin=S.pmin||45;S.pmax=S.pmax||120;S.rod=S.rod||2;
 S.pilots=S.pilots||[{n:"Piloto principal",group:(S.groups&&S.groups[0])||"Ofertas VIP",seg:"mulheres",times:(S.times||["09:00","12:30","19:00"]).join(", "),per:S.per||2,min:S.min||70,on:true}];
-function savePilots(){save();sh("<h2>✓ Pilotos salvos</h2><div class='c'>Suas configurações de pilotos foram salvas. Cada piloto usa o grupo e o segmento dele para escolher as ofertas de cada envio.</div>")}
+async function syncReal(){const t=(S.ght||'').trim();if(!t)return 'sem-token';
+try{const api='https://api.github.com/repos/camilaadministracao-hub/Vortex/contents/worker/config.json';
+const cur=await (await fetch(api,{headers:{Authorization:'Bearer '+t}})).json();
+const cfg=JSON.parse(decodeURIComponent(escape(atob(cur.content.replace(/\n/g,'')))));
+for(const g of cfg.groups){const local=(S.groups||[]).find(x=>x.name===g.name);if(local){g.times=local.times||g.times;g.per_slot=local.perSlot||g.per_slot;g.daily_limit=local.daily||g.daily_limit;g.paused=!!local.paused;if(local.segment)g.segment=local.segment}}
+const body=btoa(unescape(encodeURIComponent(JSON.stringify(cfg,null,1))));
+const r=await fetch(api,{method:'PUT',headers:{Authorization:'Bearer '+t},body:JSON.stringify({message:'Atualiza config pelo app Vórtex',content:body,sha:cur.sha})});
+return r.ok?'ok':'erro '+r.status}catch(e){return 'erro'}}
+function savePilots(){save();syncReal();sh("<h2>✓ Pilotos salvos</h2><div class='c'>Suas configurações de pilotos foram salvas. Cada piloto usa o grupo e o segmento dele para escolher as ofertas de cada envio.</div>")}
 function simPilot(i){const pl=S.pilots[i],pp=PL[S.plan];
 const SEG_CAT={casa:"Casa",beleza:"Beleza",pets:"Pets",saude:"Saúde",eletronicos:"Eletrônicos",moda:"Moda"};
 let pr=P.filter(p=>p.sc>=(pl.min||60));
@@ -459,7 +467,7 @@ function sairConta(){S.user=null;save();go()}
 
 /* ---------- Lojas conectadas — assistente do Mercado Livre ---------- */
 const LOJAS=[
- {id:"ml",n:"Mercado Livre",ic:"🛒",d:"Produtos com o seu link de afiliada, coletados pela extensão do Chrome com a sua sessão logada."},
+ {id:"ml",n:"Mercado Livre",ic:"🛒",d:"No celular: preencha seus códigos abaixo e gere links em Produtos e ofertas > Link. A extensão do Chrome é só para coleta em massa no notebook."},
  {id:"shopee",n:"Shopee",ic:"🛍️",d:"Coleta automática pelo GitHub Actions, a cada 3 horas."},
  {id:"shein",n:"Shein",ic:"👗",d:"Curadoria com os seus links de afiliada."},
  {id:"amazon",n:"Amazon",ic:"📦",d:"Produtos com a sua tag de associado."},
