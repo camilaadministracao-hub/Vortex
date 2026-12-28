@@ -174,12 +174,17 @@ jobs:
       # Envia 1 oferta REAL para o seu número, formatada pelo agente, para
       # você ver exatamente como chegaria no grupo. Nada vai para o grupo.
       - name: Enviar 1 oferta de teste para o seu número (só no modo envio-teste)
-        if: ${{ inputs.modo == 'envio-teste' && inputs.test_jid != '' }}
+        if: ${{ inputs.modo == 'envio-teste' }}
         working-directory: worker
         env:
           SENDER_TOKEN: ${{ secrets.SENDER_TOKEN }}
+          PAIR_NUMBER: ${{ secrets.PAIR_NUMBER }}
+          TEST_JID_INPUT: ${{ inputs.test_jid }}
         run: |
           TOKEN="${SENDER_TOKEN:-vortex-teste-123}"
+          # Sem test_jid preenchido, o teste vai para o próprio número
+          # pareado (secret PAIR_NUMBER) — o número não aparece no log.
+          TEST_JID="${TEST_JID_INPUT:-${PAIR_NUMBER}@s.whatsapp.net}"
           python -c "
           import json
           c = json.load(open('config-teste.json'))
@@ -187,7 +192,7 @@ jobs:
           c['per_slot'] = 1
           json.dump(c, open('config-teste.json', 'w'))
           "
-          RUN_ONCE=1 DRY_RUN=0 TEST_JID="${{ inputs.test_jid }}" SENDER_URL="http://127.0.0.1:3000" SENDER_TOKEN="$TOKEN" CONFIG=config-teste.json PRODUCTS_URL="$PRODUCTS_URL" python -u worker.py
+          RUN_ONCE=1 DRY_RUN=0 TEST_JID="$TEST_JID" SENDER_URL="http://127.0.0.1:3000" SENDER_TOKEN="$TOKEN" CONFIG=config-teste.json PRODUCTS_URL="$PRODUCTS_URL" python -u worker.py
 
       # Empacota a sessão para virar o secret WA_AUTH_B64 (ver o cabeçalho).
       - name: Empacotar sessão do WhatsApp
