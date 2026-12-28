@@ -163,11 +163,11 @@ def send(g,p,agent=None):
         try:
             if DRY: print("[DRY]",g["name"]); print(msg); print("---"); return log(p,g["jid"],"dry","dry")
             r=requests.post(SENDER+"/send",headers=H,json={"jid":g["jid"],"text":msg,"image":p.get("image")},timeout=60)
-            if r.ok: return log(p,g["jid"],"ok","")
+            if r.ok: log(p,g["jid"],"ok",""); return True
             err=r.text
         except Exception as e: err=str(e)
         time.sleep(10*(a+1))
-    log(p,g["jid"],"falha",err)
+    log(p,g["jid"],"falha",err); return False
 def send_text(g, txt, kind):
     # Mensagem de rotina do agente (bom_dia / encerramento): uma vez por dia.
     key=f"{kind}:{g['jid']}:{dt.datetime.now(TZ).date()}"
@@ -228,7 +228,12 @@ def slot(only=None):
             # baixar a imagem pode travar o envio e a mensagem para si
             # mesmo nem sempre aparece com foto.
             pp=dict(p, image=None) if test_jid and not test_jid.endswith("@g.us") else p
-            send(dest,pp,agent); n+=1
+            # Anti-bloqueio: qualquer falha de envio pausa o slot na
+            # hora. Insistir depois de erro é o comportamento que
+            # derruba número; melhor perder o horário que o número.
+            if not send(dest,pp,agent):
+                print("ANTI-BLOQUEIO: falha de envio, slot pausado"); break
+            n+=1
             if not test_jid:
                 time.sleep(random.uniform(*(g.get("jitter") or C["jitter"])))
         if agent and is_last and routine.get("encerramento"):
