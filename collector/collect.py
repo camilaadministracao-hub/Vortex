@@ -1,36 +1,45 @@
 import os, json, time, math, hashlib, requests
 E=os.getenv
-# Palavras-chave de coleta, agrupadas por categoria da vitrine (revisão
-# 14/12/2026). A variável KEYWORDS, se definida, ainda sobrescreve esta lista.
+# Mineração IA: termos por nicho, revisados por temporada (28/12/2026,
+# virada para janeiro: organização, verão, volta às aulas, projeto verão).
+# O Vórtex atende TODOS os nichos — nenhum grupo futuro fica sem produto.
 # 32 termos: o coletor garante no mínimo 6 produtos por termo (32x6=192,
 # dentro do teto de 200), para nenhuma categoria ficar vazia.
 KW_PADRAO=[
- # Casa: utilidades, decoração, eletrodomésticos e limpeza (sem Natal)
- "organizador cozinha","air fryer","jogo de panelas","kit potes hermeticos",
- "decoracao para casa","aspirador de po",
- # Beleza: perfumes, cremes, hidratantes, esfoliante e skincare
- "perfume feminino","creme hidratante","esfoliante corporal","skincare",
- "serum vitamina c","protetor solar",
- # Moda: roupas, acessórios, bolsas e calçados
- "vestido feminino","bolsa feminina","sandalia feminina","calca jeans feminina",
- "blusa feminina","saia feminina","biquini feminino","lingerie feminina",
- # Saúde: suplementos, whey, cápsulas e afins (não só medidor de pressão)
- "whey protein","creatina","colageno","suplemento alimentar","medidor de pressao",
- # Pets (sem Natal)
+ # Casa: organização de janeiro, utilidades, limpeza e eletros
+ "organizador cozinha","organizador armario","air fryer","jogo de panelas",
+ "kit potes hermeticos","aspirador de po",
+ # Beleza: verão — protetor, skincare, perfume e hidratação
+ "perfume feminino","protetor solar","skincare","serum vitamina c",
+ "creme hidratante","esfoliante corporal",
+ # Moda: verão — biquíni, vestido, sandália e acessórios
+ "vestido feminino","biquini feminino","sandalia feminina","bolsa feminina",
+ "blusa feminina","saia feminina","calca jeans feminina","lingerie feminina",
+ # Saúde: projeto verão — suplementos e academia
+ "whey protein","creatina","colageno","garrafa termica academia","medidor de pressao",
+ # Pets
  "racao para gatos","racao para caes","brinquedo pet",
- # Eletrônicos (sem mudança de rumo)
- "fone bluetooth","smartwatch","caixa de som bluetooth",
- # Natal: só decoração e itens de Natal de verdade
- "decoracao natalina",
+ # Eletrônicos: calor de janeiro pede ventilador
+ "fone bluetooth","smartwatch","ventilador portatil",
+ # Volta às aulas / Mamães & Kids
+ "mochila escolar",
 ]
 KW=[k.strip() for k in E("KEYWORDS").split(",")] if E("KEYWORDS") else KW_PADRAO
 ML_PCT=float(E("ML_COMMISSION_PCT","8"))  # estimativa; ajuste conforme a categoria
 OUT=E("OUT","docs/products.json")
 
-def score(sales,pct,rating,disc,stock):
-    s=min(math.log10(sales+1)/4,1)*40+min(pct/20,1)*25
-    s+=max(0,min((rating-3)/2,1))*15+min(disc/50,1)*10+(10 if 0<stock<=10 else 0)
-    return round(s)
+def score(sales,pct,rating,disc,stock,price=0):
+    # Score viral: vendas + comissão + avaliação + desconto + faixa de
+    # preço de impulso. Achadinho em conta vende no grupo; produto caro
+    # só entra se vender muito e pagar bem.
+    s=min(math.log10(sales+1)/4,1)*35+min(pct/20,1)*25
+    s+=max(0,min((rating-3)/2,1))*15+min(disc/50,1)*10+(5 if 0<stock<=10 else 0)
+    if price:
+        if price<=50: s+=10
+        elif price<=100: s+=6
+        elif price<=200: s+=2
+        elif price>400: s-=10
+    return max(0,min(100,round(s)))
 
 def ml_token():
     r=requests.post("https://api.mercadolibre.com/oauth/token",data={"grant_type":"client_credentials",
@@ -62,7 +71,7 @@ def ml(kw,tok):
                 link=i["permalink"]+("&" if "?" in i["permalink"] else "?")+f"matt_tool={E('ML_MATT_TOOL')}&matt_word={E('ML_MATT_WORD')}"
                 out.append(dict(id="ML"+i["id"],store="ml",title=i["title"],price=p,old=o,sales=sold,pct=ML_PCT,
                   commission=round(p*ML_PCT/100,2),rating=4.5,stock=stock,image=i["thumbnail"].replace("-I.jpg","-O.jpg"),
-                  link=link,cat=kw,score=score(sold,ML_PCT,4.5,(o-p)/o*100 if o else 0,stock)))
+                  link=link,cat=kw,score=score(sold,ML_PCT,4.5,(o-p)/o*100 if o else 0,stock,p)))
             if out: return out
     except Exception as e: print("ML catalog erro:",e)
     # 2) e 3) busca do site, com e sem token
@@ -76,7 +85,7 @@ def ml(kw,tok):
                 link=i["permalink"]+("&" if "?" in i["permalink"] else "?")+f"matt_tool={E('ML_MATT_TOOL')}&matt_word={E('ML_MATT_WORD')}"
                 out.append(dict(id="ML"+i["id"],store="ml",title=i["title"],price=p,old=o,sales=sold,pct=ML_PCT,
                   commission=round(p*ML_PCT/100,2),rating=4.5,stock=stock,image=i["thumbnail"].replace("-I.jpg","-O.jpg"),
-                  link=link,cat=kw,score=score(sold,ML_PCT,4.5,(o-p)/o*100 if o else 0,stock)))
+                  link=link,cat=kw,score=score(sold,ML_PCT,4.5,(o-p)/o*100 if o else 0,stock,p)))
             return out
         except Exception as e: print("ML busca erro:",e)
     return []
@@ -93,7 +102,7 @@ def shopee(kw):
         p=float(n["priceMin"]); rate=float(n["commissionRate"]); rt=float(n.get("ratingStar") or 4.5)
         out.append(dict(id="SP"+str(n["itemId"]),store="shopee",title=n["productName"],price=p,old=p,sales=n["sales"],
           pct=round(rate*100,1),commission=round(p*rate,2),rating=rt,stock=99,image=n["imageUrl"],
-          link=n["offerLink"],cat=kw,score=score(n["sales"],rate*100,rt,0,99)))
+          link=n["offerLink"],cat=kw,score=score(n["sales"],rate*100,rt,0,99,p)))
     return out
 
 LOJAS={"shopee","ml","amazon","shein","boticario","natura"}
@@ -146,7 +155,19 @@ rest=[i for i in sorted(items,key=lambda x:-x["score"]) if i["id"] not in seen]
 # curadoria manual entra sempre (são os links das lojas sem API); o automático
 # completa até o teto de 200
 man=manual(); man_ids={i["id"] for i in man}
-items=sorted(man+[i for i in (kept+rest) if i["id"] not in man_ids][:max(0,200-len(man))],
+# Produtos do Mercado Livre coletados pela extensão do Chrome moram no
+# products.json atual: a API do ML bloqueia coleta de servidor, então esta
+# coleta automática NÃO pode apagá-los. Preserva os itens ml existentes que
+# não vieram nesta rodada (a extensão renova quando a Camila coletar de novo).
+prev_ml=[]
+try:
+    prev=json.load(open(OUT))
+    novos={i["id"] for i in kept+rest}
+    prev_ml=[i for i in prev.get("items",[])
+             if i.get("store")=="ml" and i["id"] not in novos and i["id"] not in man_ids]
+except Exception as e: print("preservar ML erro:",e)
+fixos=man+prev_ml; fixos_ids={i["id"] for i in fixos}
+items=sorted(fixos+[i for i in (kept+rest) if i["id"] not in fixos_ids][:max(0,200-len(fixos))],
              key=lambda x:-x["score"])
 if items:  # nunca sobrescreve com lista vazia
     json.dump({"updated":time.strftime("%Y-%m-%d %H:%M:%S"),"items":items},open(OUT,"w"),ensure_ascii=False)
