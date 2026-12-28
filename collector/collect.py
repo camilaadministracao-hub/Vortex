@@ -28,17 +28,33 @@ KW=[k.strip() for k in E("KEYWORDS").split(",")] if E("KEYWORDS") else KW_PADRAO
 ML_PCT=float(E("ML_COMMISSION_PCT","8"))  # estimativa; ajuste conforme a categoria
 OUT=E("OUT","docs/products.json")
 
-def score(sales,pct,rating,disc,stock,price=0):
+# Dor + inovação: produto que resolve um problema real ou é diferente do
+# comum chama atenção no grupo e pode virar campeão, mesmo sem histórico
+# gigante de vendas. Palavras no título que indicam isso ganham bônus.
+DOR=["organizador","dispenser","suporte","adesivo","dobravel","dobrável",
+ "portatil","portátil","eletrico","elétrico","automatico","automático",
+ "sem fio","recarregavel","recarregável","multifuncional","3 em 1","2 em 1",
+ "antiderrapante","impermeavel","impermeável","termico","térmico",
+ "massageador","corretor","protetor","removedor","aspirador","mini"]
+def bonus_dor(titulo):
+    t=(titulo or "").lower()
+    return min(sum(3 for k in DOR if k in t),12)
+def score(sales,pct,rating,disc,stock,price=0,titulo=""):
     # Score viral: vendas + comissão + avaliação + desconto + faixa de
     # preço de impulso. Achadinho em conta vende no grupo; produto caro
     # só entra se vender muito e pagar bem.
     s=min(math.log10(sales+1)/4,1)*35+min(pct/20,1)*25
     s+=max(0,min((rating-3)/2,1))*15+min(disc/50,1)*10+(5 if 0<stock<=10 else 0)
+    # Compra por impulso: o grupo decide em segundos. Preço baixo +
+    # desconto visível + dor resolvida = clique. Produto caro precisa
+    # pensar, e quem pensa não compra no grupo.
     if price:
-        if price<=50: s+=10
+        if price<=30: s+=14
+        elif price<=50: s+=11
         elif price<=100: s+=6
         elif price<=200: s+=2
-        elif price>400: s-=10
+        elif price>400: s-=12
+    s+=bonus_dor(titulo)
     return max(0,min(100,round(s)))
 
 def ml_token():
@@ -71,7 +87,7 @@ def ml(kw,tok):
                 link=i["permalink"]+("&" if "?" in i["permalink"] else "?")+f"matt_tool={E('ML_MATT_TOOL')}&matt_word={E('ML_MATT_WORD')}"
                 out.append(dict(id="ML"+i["id"],store="ml",title=i["title"],price=p,old=o,sales=sold,pct=ML_PCT,
                   commission=round(p*ML_PCT/100,2),rating=4.5,stock=stock,image=i["thumbnail"].replace("-I.jpg","-O.jpg"),
-                  link=link,cat=kw,score=score(sold,ML_PCT,4.5,(o-p)/o*100 if o else 0,stock,p)))
+                  link=link,cat=kw,score=score(sold,ML_PCT,4.5,(o-p)/o*100 if o else 0,stock,p,i["title"])))
             if out: return out
     except Exception as e: print("ML catalog erro:",e)
     # 2) e 3) busca do site, com e sem token
@@ -85,7 +101,7 @@ def ml(kw,tok):
                 link=i["permalink"]+("&" if "?" in i["permalink"] else "?")+f"matt_tool={E('ML_MATT_TOOL')}&matt_word={E('ML_MATT_WORD')}"
                 out.append(dict(id="ML"+i["id"],store="ml",title=i["title"],price=p,old=o,sales=sold,pct=ML_PCT,
                   commission=round(p*ML_PCT/100,2),rating=4.5,stock=stock,image=i["thumbnail"].replace("-I.jpg","-O.jpg"),
-                  link=link,cat=kw,score=score(sold,ML_PCT,4.5,(o-p)/o*100 if o else 0,stock,p)))
+                  link=link,cat=kw,score=score(sold,ML_PCT,4.5,(o-p)/o*100 if o else 0,stock,p,i["title"])))
             return out
         except Exception as e: print("ML busca erro:",e)
     return []
@@ -102,7 +118,7 @@ def shopee(kw):
         p=float(n["priceMin"]); rate=float(n["commissionRate"]); rt=float(n.get("ratingStar") or 4.5)
         out.append(dict(id="SP"+str(n["itemId"]),store="shopee",title=n["productName"],price=p,old=p,sales=n["sales"],
           pct=round(rate*100,1),commission=round(p*rate,2),rating=rt,stock=99,image=n["imageUrl"],
-          link=n["offerLink"],cat=kw,score=score(n["sales"],rate*100,rt,0,99,p)))
+          link=n["offerLink"],cat=kw,score=score(n["sales"],rate*100,rt,0,99,p,n["productName"])))
     return out
 
 LOJAS={"shopee","ml","amazon","shein","boticario","natura"}
@@ -166,6 +182,16 @@ try:
     prev_ml=[i for i in prev.get("items",[])
              if i.get("store")=="ml" and i["id"] not in novos and i["id"] not in man_ids]
 except Exception as e: print("preservar ML erro:",e)
+# Queda de preço (promoção relâmpago de verdade): compara com o preço da
+# coleta anterior; quem caiu ganha selo, preço antigo real e prioridade.
+try:
+    precos={i["id"]:i.get("price") for i in prev.get("items",[])}
+    for i in kept+rest:
+        antes=precos.get(i["id"])
+        if antes and i["price"] and i["price"]<antes*0.95:
+            i["old"]=antes; i["queda"]=round((1-i["price"]/antes)*100)
+            i["score"]=min(100,i["score"]+10)
+except Exception as e: print("queda de preco erro:",e)
 fixos=man+prev_ml; fixos_ids={i["id"] for i in fixos}
 items=sorted(fixos+[i for i in (kept+rest) if i["id"] not in fixos_ids][:max(0,200-len(fixos))],
              key=lambda x:-x["score"])
