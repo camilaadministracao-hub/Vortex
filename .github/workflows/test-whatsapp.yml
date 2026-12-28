@@ -62,6 +62,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: teste-whatsapp
@@ -86,17 +87,38 @@ jobs:
       # Sem o secret, o sender inicia sem sessão e pede pareamento por código.
       # (O GitHub não aceita `secrets` em `if:` — o teste é feito dentro do
       # shell, com o secret passado por `env:`.)
-      - name: Restaurar sessão do WhatsApp (se houver secret)
+      - name: Restaurar sessão do WhatsApp (secret ou artefato criptografado)
         env:
           WA_AUTH_B64: ${{ secrets.WA_AUTH_B64 }}
+          WA_PASSPHRASE: ${{ secrets.WA_PASSPHRASE }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -z "$WA_AUTH_B64" ]; then
-            echo "sem secret WA_AUTH_B64: sender vai pedir pareamento por código"
+          if [ -n "$WA_AUTH_B64" ]; then
+            printf '%s' "$WA_AUTH_B64" | base64 -d > /tmp/auth.tar.gz
+            tar -xzf /tmp/auth.tar.gz -C sender
+            echo "sessão restaurada do secret WA_AUTH_B64"
             exit 0
           fi
-          printf '%s' "$WA_AUTH_B64" | base64 -d > /tmp/auth.tar.gz
-          tar -xzf /tmp/auth.tar.gz -C sender
-          ls sender/auth
+          if [ -n "$WA_PASSPHRASE" ]; then
+            # Baixa o artefato criptografado mais recente (wa-auth-enc) de
+            # runs anteriores e descriptografa com a senha do secret.
+            URL=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=wa-auth-enc&per_page=10" \
+              --jq '[.artifacts[] | select(.expired==false)] | sort_by(.created_at) | last | .archive_download_url // empty')
+            if [ -n "$URL" ]; then
+              curl -sL -H "Authorization: Bearer $GH_TOKEN" -o /tmp/enc.zip "$URL"
+              cd /tmp && unzip -o -q enc.zip && cd - >/dev/null
+              if [ -f /tmp/wa-auth.tar.gz.enc ]; then
+                openssl enc -d -aes-256-cbc -pbkdf2 -in /tmp/wa-auth.tar.gz.enc \
+                  -out /tmp/auth.tar.gz -pass env:WA_PASSPHRASE
+                tar -xzf /tmp/auth.tar.gz -C sender
+                echo "sessão restaurada do artefato criptografado"
+                exit 0
+              fi
+            fi
+            echo "sem artefato criptografado válido: sender vai pedir pareamento"
+            exit 0
+          fi
+          echo "sem secret de sessão: sender vai pedir pareamento por código"
 
       - name: Instalar dependências do sender
         working-directory: sender
@@ -194,15 +216,21 @@ jobs:
           "
           RUN_ONCE=1 DRY_RUN=0 TEST_JID="$TEST_JID" SENDER_URL="http://127.0.0.1:3000" SENDER_TOKEN="$TOKEN" CONFIG=config-teste.json PRODUCTS_URL="$PRODUCTS_URL" python -u worker.py
 
-      # Empacota a sessão para virar o secret WA_AUTH_B64 (ver o cabeçalho).
-      - name: Empacotar sessão do WhatsApp
+      # Empacota a sessão CRIPTOGRAFADA com a senha do secret WA_PASSPHRASE.
+      # O repositório é público: nunca subir a sessão sem criptografia.
+      - name: Empacotar sessão do WhatsApp (criptografada)
         if: always()
+        env:
+          WA_PASSPHRASE: ${{ secrets.WA_PASSPHRASE }}
         run: |
-          if [ -f sender/auth/creds.json ]; then
+          if [ -f sender/auth/creds.json ] && [ -n "$WA_PASSPHRASE" ]; then
             tar -czf /tmp/wa-auth.tar.gz -C sender auth
-            echo "sessão empacotada em /tmp/wa-auth.tar.gz"
+            openssl enc -aes-256-cbc -pbkdf2 -salt -in /tmp/wa-auth.tar.gz \
+              -out /tmp/wa-auth.tar.gz.enc -pass env:WA_PASSPHRASE
+            rm /tmp/wa-auth.tar.gz
+            echo "sessão empacotada e criptografada"
           else
-            echo "sem creds.json: nada para empacotar"
+            echo "sem creds.json ou sem WA_PASSPHRASE: nada para empacotar"
           fi
 
       - name: Salvar log do sender
@@ -213,13 +241,13 @@ jobs:
           path: sender.log
           retention-days: 7
 
-      - name: Salvar sessão do WhatsApp (artifact — apagar após criar o secret)
+      - name: Salvar sessão criptografada do WhatsApp
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: wa-auth
-          path: /tmp/wa-auth.tar.gz
-          retention-days: 7
+          name: wa-auth-enc
+          path: /tmp/wa-auth.tar.gz.enc
+          retention-days: 30
           if-no-files-found: ignore
 
       - name: Parar sender
