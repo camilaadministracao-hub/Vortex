@@ -1,6 +1,29 @@
 import os, json, time, math, hashlib, requests
 E=os.getenv
-KW=[k.strip() for k in (E("KEYWORDS") or "fone bluetooth,air fryer,smartwatch,organizador cozinha,tenis masculino").split(",")]
+# Palavras-chave de coleta, agrupadas por categoria da vitrine (revisão
+# 14/12/2026). A variável KEYWORDS, se definida, ainda sobrescreve esta lista.
+# 32 termos: o coletor garante no mínimo 6 produtos por termo (32x6=192,
+# dentro do teto de 200), para nenhuma categoria ficar vazia.
+KW_PADRAO=[
+ # Casa: utilidades, decoração, eletrodomésticos e limpeza (sem Natal)
+ "organizador cozinha","air fryer","jogo de panelas","kit potes hermeticos",
+ "decoracao para casa","aspirador de po",
+ # Beleza: perfumes, cremes, hidratantes, esfoliante e skincare
+ "perfume feminino","creme hidratante","esfoliante corporal","skincare",
+ "serum vitamina c","protetor solar",
+ # Moda: roupas, acessórios, bolsas e calçados
+ "vestido feminino","bolsa feminina","sandalia feminina","calca jeans feminina",
+ "blusa feminina","saia feminina","biquini feminino","lingerie feminina",
+ # Saúde: suplementos, whey, cápsulas e afins (não só medidor de pressão)
+ "whey protein","creatina","colageno","suplemento alimentar","medidor de pressao",
+ # Pets (sem Natal)
+ "racao para gatos","racao para caes","brinquedo pet",
+ # Eletrônicos (sem mudança de rumo)
+ "fone bluetooth","smartwatch","caixa de som bluetooth",
+ # Natal: só decoração e itens de Natal de verdade
+ "decoracao natalina",
+]
+KW=[k.strip() for k in E("KEYWORDS").split(",")] if E("KEYWORDS") else KW_PADRAO
 ML_PCT=float(E("ML_COMMISSION_PCT","8"))  # estimativa; ajuste conforme a categoria
 OUT=E("OUT","docs/products.json")
 
@@ -73,6 +96,31 @@ def shopee(kw):
           link=n["offerLink"],cat=kw,score=score(n["sales"],rate*100,rt,0,99)))
     return out
 
+LOJAS={"shopee","ml","amazon","shein","boticario","natura"}
+def manual():
+    # Produtos curados à mão (collector/manual_products.json): caminho das lojas
+    # sem API de afiliado acessível hoje — Amazon (Creators API só após 10
+    # vendas qualificadas em 30 dias), Shein (sem chave de API), Boticário e
+    # Natura (link da loja/vitrine da Camila). Cada item precisa de link de
+    # afiliada real dela; preço só entra se conferido na loja (price_display
+    # false omite o preço da mensagem, ex.: regra da Amazon sem API).
+    path=os.path.join(os.path.dirname(os.path.abspath(__file__)),"manual_products.json")
+    try: raw=json.load(open(path)).get("items",[])
+    except Exception as e: print("manual erro:",e); return []
+    out=[]; hoje=time.strftime("%Y-%m-%d")
+    for i in raw:
+        if i.get("store") not in LOJAS or not i.get("id") or not i.get("title") or not i.get("link"): continue
+        if i.get("expires_at") and i["expires_at"]<hoje: continue
+        p=float(i.get("price") or 0)
+        if p<=0 and i.get("price_display") is not False: continue
+        out.append(dict(id=i["id"],store=i["store"],title=i["title"],price=p,
+          old=float(i.get("old") or p),sales=int(i.get("sales") or 0),
+          pct=float(i.get("pct") or 0),commission=round(p*float(i.get("pct") or 0)/100,2),
+          rating=i.get("rating"),stock=int(i.get("stock") or 99),image=i.get("image") or "",
+          link=i["link"],cat=i.get("cat") or "curadoria",score=int(i.get("score") or 65),
+          price_display=i.get("price_display") is not False,source="manual"))
+    return out
+
 items=[]
 if E("ML_CLIENT_ID"):
     try:
@@ -95,7 +143,11 @@ for v in by_kw.values():
     for i in sorted(v,key=lambda x:-x["score"])[:6]:
         kept.append(i); seen.add(i["id"])
 rest=[i for i in sorted(items,key=lambda x:-x["score"]) if i["id"] not in seen]
-items=sorted((kept+rest)[:200],key=lambda x:-x["score"])
+# curadoria manual entra sempre (são os links das lojas sem API); o automático
+# completa até o teto de 200
+man=manual(); man_ids={i["id"] for i in man}
+items=sorted(man+[i for i in (kept+rest) if i["id"] not in man_ids][:max(0,200-len(man))],
+             key=lambda x:-x["score"])
 if items:  # nunca sobrescreve com lista vazia
     json.dump({"updated":time.strftime("%Y-%m-%d %H:%M:%S"),"items":items},open(OUT,"w"),ensure_ascii=False)
 print(len(items),"produtos")
