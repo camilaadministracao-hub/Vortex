@@ -10,7 +10,10 @@ Promos da Cami).
 - **Shopee** — API oficial de afiliados, coleta a cada 3h no GitHub. ✅
 - **Mercado Livre** — credenciais prontas, mas a API bloqueia coleta vinda
   de servidor (403/429). Caminho: extensão do Chrome na sessão logada da
-  Camila (v1.1.0 pronta, falta instalar e testar a 1ª coleta).
+  Camila. Instalada e coleta testada em 28/12/2026 (prévia com preços e
+  score OK); token do GitHub da extensão gerado pela Camila (90 dias,
+  até 28/03/2027) e conexão com o repositório confirmada. Códigos de
+  afiliada dela: matt_tool=90216249, matt_word=reca6568266.
 
 ## Curadoria manual (collector/manual_products.json)
 Para lojas sem API acessível, os produtos entram curados, com o link de
@@ -20,11 +23,13 @@ title, price, old (opcional), link, image, cat, score, rating (opcional),
 expires_at (opcional, AAAA-MM-DD) e price_display (false omite o preço
 da mensagem). Preço só entra conferido na loja — nunca inventado.
 
-- **Amazon** — Associados: a API de produtos (Creators API) exige conta
-  aprovada + 10 vendas qualificadas nos últimos 30 dias. Até lá: links
-  manuais com a tag da Camila e `price_display: false` (sem API, a Amazon
-  não permite mostrar preço fora do link dela). Precisa dela: tag de
-  associada (formato nome-20) e os produtos que quer divulgar.
+- **Amazon** — Associados: tag da Camila registrada em 28/12/2026:
+  `garimpodasa04-20` (links no formato
+  `https://www.amazon.com.br/dp/<ASIN>/?tag=garimpodasa04-20`). A API de
+  produtos (Creators API) exige conta aprovada + 10 vendas qualificadas
+  nos últimos 30 dias. Até lá: links manuais com a tag e
+  `price_display: false` (sem API, a Amazon não permite mostrar preço
+  fora do link dela). Falta só a curadoria de produtos.
 - **Shein** — sem chave de API para afiliados. Caminhos: programa no app
   (validando rede social) gerando links no centro de afiliados, ou Admitad
   com deeplink. Precisa dela: confirmar se já é afiliada aprovada e mandar
