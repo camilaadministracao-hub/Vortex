@@ -186,8 +186,10 @@ def send(g,p,agent=None):
     for a in range(3):
         try:
             if DRY: print("[DRY]",g["name"]); print(msg); print("---"); return log(p,g["jid"],"dry","dry")
-            r=requests.post(SENDER+"/send",headers=H,json={"jid":g["jid"],"text":msg,"image":p.get("image")},timeout=60)
+            img=p.get("image") if a==0 else None
+            r=requests.post(SENDER+"/send",headers=H,json={"jid":g["jid"],"text":msg,"image":img},timeout=60)
             if r.ok: log(p,g["jid"],"ok",""); return True
+            print("tentativa",a+1,"falhou",r.status_code,r.text[:200])
             err=r.text; print("erro de envio:",r.status_code,err[:300])
         except Exception as e: err=str(e)
         time.sleep(10*(a+1))
