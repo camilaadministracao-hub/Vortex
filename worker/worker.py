@@ -145,9 +145,9 @@ def text(p, agent=None, grp=""):
             lines.append(f"De: ~R$ {br(old)}~")
             lines.append(f"💥 *Por: R$ {br(price)}*")
         else: lines.append(f"💸por R$ {br(price)} 🔥")
-        if sl.get("shopee_vip"): lines+=["",f"*Este item sai ainda mais barato com o Shopee VIP*",sl["shopee_vip"]]
-        lines+=["",f"🛒 *Garanta o seu aqui:* {p['link']}"]
-        lines+=["","⚠️ *Promoção sujeita à alteração de preço e estoque do site*"]
+        lines+=["",f"🛒 {p['link']}"]
+        if sl.get("shopee_cupons"): lines+=["",f"🏷️ RESGATE OS CUPONS: {sl['shopee_cupons']}"]
+        if sl.get("shopee_vip"): lines+=["","👑 ASSINE SHOPEE VIP E TENHA OFERTAS EXCLUSIVAS:",sl["shopee_vip"]]
         return "\n".join(lines)
     if store=="amazon":
         op=next_opener(agent,grp); lines=([op,""] if op else [])+[f"🛍️{title}",""]
