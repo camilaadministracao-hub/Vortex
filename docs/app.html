@@ -334,8 +334,8 @@ const nxg=()=>S.lg.find(g=>g.on&&g.m<g.l&&(!g.cl||g.c<g.cl));
 const lum=h=>{const n=parseInt(h.slice(1),16);return(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255};
 function pull(){const u=(S.tf.l||"").trim();if(!u)return;
 if(/mercadolivre|mercadolibre/.test(u))S.tl="m";else if(/shopee/.test(u))S.tl="s";else if(/amazon/.test(u))S.tl="a";else if(/shein/.test(u))S.tl="sh";else if(/natura/.test(u))S.tl="na";else if(/boticario/.test(u))S.tl="bo";
-const idm=u.match(/MLB\d+/i),slug=u.split("/").filter(Boolean).pop()||"";
-let p=P.find(x=>idm&&String(x.id).toUpperCase().includes(idm[0].toUpperCase()))||P.find(x=>x.link&&u.includes(x.link.split("?")[0].split("/").pop()))||P.find(x=>slug&&x.t.toLowerCase().replace(/[^a-z0-9]+/g,"-").includes(slug.split("-").slice(0,3).join("-")));
+const idm=u.match(/MLB\d+/i),parts=u.split("?")[0].split("/").filter(Boolean),slug=(parts.find(x=>x.includes("-"))||parts.pop()||"").toLowerCase();
+let p=P.find(x=>idm&&String(x.id).toUpperCase().includes(idm[0].toUpperCase()))||P.find(x=>x.link&&u.includes(x.link.split("?")[0].split("/").pop()))||P.find(x=>slug&&slug.split("-").filter(w=>w.length>2).slice(0,4).every(w=>x.t.toLowerCase().includes(w)));
 if(p){S.tf={t:p.t,p:p.p,o:p.old||"",l:u,i:S.tf.i,img:p.img||""}}
 else{const t=slug.replace(/-/g," ").replace(/\b\w/g,c=>c.toUpperCase());S.tf={t:t,p:S.tf.p||"",o:S.tf.o||"",l:u,i:S.tf.i,img:""}}
 go()}
