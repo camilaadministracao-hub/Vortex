@@ -185,7 +185,7 @@ def send(g,p,agent=None):
             if DRY: print("[DRY]",g["name"]); print(msg); print("---"); return log(p,g["jid"],"dry","dry")
             r=requests.post(SENDER+"/send",headers=H,json={"jid":g["jid"],"text":msg,"image":p.get("image")},timeout=60)
             if r.ok: log(p,g["jid"],"ok",""); return True
-            err=r.text
+            err=r.text; print("erro de envio:",r.status_code,err[:300])
         except Exception as e: err=str(e)
         time.sleep(10*(a+1))
     log(p,g["jid"],"falha",err); return False
@@ -259,7 +259,7 @@ def slot(only=None):
             # hora. Insistir depois de erro é o comportamento que
             # derruba número; melhor perder o horário que o número.
             if not send(dest,pp,agent):
-                print("ANTI-BLOQUEIO: falha de envio, slot pausado"); break
+                print("ANTI-BLOQUEIO: falha de envio, slot pausado | produto:", (p.get("title") or "")[:80]); break
             n+=1
             if not test_jid:
                 time.sleep(random.uniform(*(g.get("jitter") or C["jitter"])))
