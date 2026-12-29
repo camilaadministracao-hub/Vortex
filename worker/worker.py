@@ -146,8 +146,7 @@ def text(p, agent=None, grp=""):
             lines.append(f"💥 *Por: R$ {br(price)}*")
         else: lines.append(f"💸por R$ {br(price)} 🔥")
         if sl.get("shopee_vip"): lines+=["",f"*Este item sai ainda mais barato com o Shopee VIP*",sl["shopee_vip"]]
-        lines+=["",f"🛒 *Para compra normal, acesse aqui:* {p['link']}"]
-        if sl.get("shopee_cupons"): lines+=["",f"🏷️ RESGATE OS CUPONS: {sl['shopee_cupons']}"]
+        lines+=["",f"🛒 *Garanta o seu aqui:* {p['link']}"]
         lines+=["","⚠️ *Promoção sujeita à alteração de preço e estoque do site*"]
         return "\n".join(lines)
     if store=="amazon":
@@ -247,7 +246,9 @@ def slot(only=None):
         is_last = force=="last" or (bool(today) and now_hm==max(today))
         routine=(agent or {}).get("routine") or {}
         if agent and is_first and routine.get("bom_dia"):
-            send_text(g, pick_daily(routine["bom_dia"]), "bom_dia")
+            _bd=pick_daily(routine["bom_dia"]); _cp=(C.get("store_links") or {}).get("shopee_cupons")
+            if _cp: _bd=_bd+f"\n\n🏷️ *Cupons do dia na Shopee:* {_cp}"
+            send_text(g, _bd, "bom_dia")
         per_slot=1 if test_jid else g.get("per_slot", C.get("per_slot",3))
         daily=g.get("daily_limit", C.get("daily_limit",10))
         sel=[p for p in items if matches(p,eff,agent)]
