@@ -22,6 +22,11 @@ on:
     - cron: "0 11 * * *"
     - cron: "0 1 * * *"
   workflow_dispatch:
+    inputs:
+      lojas:
+        description: "Lojas forçadas (ex.: amazon,mercadolivre,shopee)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -149,7 +154,7 @@ jobs:
             "0 11 * * *") ROTINA="bom_dia";;
             "0 1 * * *") ROTINA="encerramento";;
           esac
-          RUN_ONCE=1 DRY_RUN=0 ROUTINE="$ROTINA" ONLY_GROUP="120363414382082273@g.us" SENDER_URL="http://127.0.0.1:3000" SENDER_TOKEN="$TOKEN" CONFIG=config.json PRODUCTS_URL="$PRODUCTS_URL" python -u worker.py
+          RUN_ONCE=1 DRY_RUN=0 FORCE_STORES="${{ inputs.lojas }}" ROUTINE="$ROTINA" ONLY_GROUP="120363414382082273@g.us" SENDER_URL="http://127.0.0.1:3000" SENDER_TOKEN="$TOKEN" CONFIG=config.json PRODUCTS_URL="$PRODUCTS_URL" python -u worker.py
 
       # Empacota a sessão CRIPTOGRAFADA com a senha do secret WA_PASSPHRASE.
       # O repositório é público: nunca subir a sessão sem criptografia.
