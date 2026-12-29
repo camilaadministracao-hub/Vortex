@@ -254,6 +254,14 @@ def slot(only=None):
         per_slot=1 if test_jid else g.get("per_slot", C.get("per_slot",3))
         daily=g.get("daily_limit", C.get("daily_limit",10))
         sel=[p for p in items if matches(p,eff,agent)]
+        fs=[s.strip().lower() for s in os.getenv("FORCE_STORES","").split(",") if s.strip()]
+        if fs:
+            picked=[]
+            for st in fs:
+                cand=[p for p in sel if (p.get("store") or "").lower()==st]
+                if cand: picked.append(cand[0])
+                else: print("sem elegível da loja",st)
+            sel=picked; per_slot=len(picked)
         n=0
         for p in sel:
             if n>=per_slot: break
