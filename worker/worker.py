@@ -139,15 +139,19 @@ def text(p, agent=None, grp=""):
     sl=C.get("store_links") or {}
     def br(v): return f"{v:,.2f}".replace(",","X").replace(".",",").replace("X",".")
     if store=="shopee":
-        lines=[f"🛍️{title}",""]
-        if old>price: lines.append(f"~de R$ {br(old)}~")
-        lines.append(f"💸por R$ {br(price)} 🔥")
-        lines+=["",f"🛒 {p['link']}"]
+        op=next_opener(agent,grp); lines=([op,""] if op else [])+[f"🛍️{title}",""]
+        if old>price:
+            lines.append(f"*😱🔻 {round((1-price/old)*100)}% DE DESCONTO*")
+            lines.append(f"De: ~R$ {br(old)}~")
+            lines.append(f"💥 *Por: R$ {br(price)}*")
+        else: lines.append(f"💸por R$ {br(price)} 🔥")
+        if sl.get("shopee_vip"): lines+=["",f"*Este item sai ainda mais barato com o Shopee VIP*",sl["shopee_vip"]]
+        lines+=["",f"🛒 *Para compra normal, acesse aqui:* {p['link']}"]
         if sl.get("shopee_cupons"): lines+=["",f"🏷️ RESGATE OS CUPONS: {sl['shopee_cupons']}"]
-        if sl.get("shopee_vip"): lines+=["","👑 ASSINE SHOPEE VIP E TENHA OFERTAS EXCLUSIVAS:",sl["shopee_vip"]]
+        lines+=["","⚠️ *Promoção sujeita à alteração de preço e estoque do site*"]
         return "\n".join(lines)
     if store=="amazon":
-        lines=[f"🛍️{title}",""]
+        op=next_opener(agent,grp); lines=([op,""] if op else [])+[f"🛍️{title}",""]
         if p.get("price_display") is not False and price:
             if old>price: lines.append(f"~de R$ {br(old)}~")
             lines.append(f"💸por R$ {br(price)} 🔥")
