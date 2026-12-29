@@ -49,7 +49,7 @@ h2,.big,header span,.b,.pl{font-family:'Sora','Inter',system-ui,sans-serif}
 const $=id=>document.getElementById(id),R=v=>"R$ "+v.toFixed(2).replace(".",",");
 const PL={starter:{n:"Starter",p:29,g:1,d:20,spy:0,bau:10,bauDays:30},pro:{n:"Pro",p:59,g:3,d:60,spy:20,bau:30,bauDays:90},elite:{n:"Elite",p:99,g:10,d:200,spy:999,bau:100,bauDays:180}};
 const CATS=[["","Todas","▦"],["Casa","Casa","🏠"],["Beleza","Beleza","💄"],["Eletrônicos","Eletrônicos","🎧"],["Moda","Moda","👕"],["Saúde","Saúde","🩺"],["Pets","Pets","🐾"]];
-const P=[[1,"Varal de Chão com Abas","s","Casa",69.99,12,88,"🧺"],[2,"Aparelho de Pressão Digital","a","Saúde",113.99,13,91,"🩺"],[3,"Caixa de Som Portátil","m","Eletrônicos",197.1,7,79,"🔊"],[4,"Kit 8 Cuecas Boxer","s","Moda",19.9,8,72,"🩲"],[5,"Balança Bioimpedância","m","Saúde",371.41,12,84,"⚖️"],[6,"Máscara Capilar 1kg","s","Beleza",24.9,9,76,"💆"],[7,"Ração Premium Gatos","a","Pets",123.4,7,68,"🐱"],[8,"Organizador Multiuso","s","Casa",14.9,8,64,"📦"]].map(a=>({id:a[0],t:a[1],s:a[2],c:a[3],p:a[4],pc:a[5],sc:a[6],e:a[7]}));
+let P=[];fetch("products.json").then(r=>r.json()).then(d=>{P=d.items.map(x=>({id:x.id,t:x.title,s:x.store=="shopee"?"s":x.store=="ml"?"m":x.store=="amazon"?"a":x.store,c:x.cat||"",p:x.price,pc:x.pct||0,sc:x.score||0,e:x.image?`<img src="${x.image}" style="width:100%;height:100%;object-fit:cover">`:"🛍️",link:x.link}));go()}).catch(()=>{});
 const SN={s:"Shopee",m:"Mercado Livre",a:"Amazon",sh:"Shein",na:"Natura",bo:"Boticário"};
 const ADS=[["LojaBella","Você não vai acreditar o que esse sérum fez em 7 dias","Beleza",43,"Instagram",9.1],["CasaFácil","Pare de perder espaço: o organizador que sumiu do estoque","Casa",31,"Facebook",8.4],["TechNow","Som potente que cabe no bolso, só hoje","Eletrônicos",58,"TikTok",9.5],["PetAmor","Seu gato vai amar, ou devolvemos o dinheiro","Pets",22,"Instagram",7.2],["FitVida","Medi minha pressão em casa e descobri isso","Saúde",67,"Facebook",9.0],["ModaTop","Kit com 8 por menos de R$ 20, corre","Moda",19,"TikTok",7.8]];
 const REF={n:3,plan:"pro"};
@@ -57,7 +57,7 @@ const S={tab:"cat",plan:"pro",st:"",cat:"",q:"",auto:false,days:[1,2,3,4,5],time
 try{Object.assign(S,JSON.parse(localStorage.getItem("oa")||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem("oa",JSON.stringify(S))}catch(e){}};
 const tpl=[["💖 Indicação de confiança","Olha esse achadinho 💖\n\n🛍️ {t}\n💰 {p}\n👉 {l}\n\nPreço e disponibilidade podem mudar."],["🏠 Pra casa","Isso facilita demais a rotina 🏠\n\n🛍️ {t}\n💰 {p}\n👉 {l}\n\nPreço e disponibilidade podem mudar."],["✨ Curadoria do dia","Separei esse pra você na curadoria de hoje ✨\n\n🛍️ {t}\n💰 {p}\n👉 {l}\n\nPreço e disponibilidade podem mudar."]];
-const link=p=>"https://omni.link/"+SN[p.s].slice(0,2).toLowerCase()+p.id+"?sub=SEUTAG";
+const link=p=>p.link||"";
 function nav(){const n=[["cat","🛍️","Catálogo"],["auto","🤖","Piloto"],["seg","🧩","Grupos"],["ana","📊","Resultados"]];
 $("nv").innerHTML=n.map(x=>`<button class="${S.tab==x[0]?"on":""}" onclick="S.tab='${x[0]}';go()"><b>${x[1]}</b>${x[2]}</button>`).join("")+`<button onclick="dr()"><b>☰</b>Menu</button>`;$("pl").textContent=PL[S.plan].n;const uc=$("uc");if(uc)uc.innerHTML=S.user?`<span class="m" style="color:#fff;font-weight:700">Olá, ${e(S.user.name.split(" ")[0])}</span> <button class="chip" style="padding:4px 10px" onclick="sairConta()">Sair</button>`:""}
 const V={
@@ -88,7 +88,7 @@ return `<h2>🕵️ Espião de anúncios</h2>
 <input placeholder="Procurar por palavra-chave ou nicho (ex.: beleza)" value="${S.sq}" oninput="S.sq=this.value;sp()">
 <div class="m">Buscas hoje: ${S.spyN}/${pp.spy>500?"∞":pp.spy} • modelos de referência</div>
 <h2>📣 Anúncios-modelo</h2><div id="ads">${l.map(ad).join("")||'<div class="c m">Nenhum modelo com essa palavra. Tente outro nicho.</div>'}</div>
-<h2>🛍️ Do seu catálogo</h2><div id="catres">${pc.map(p=>`<div class="c"><b>${p.e} ${p.t}</b> <span class="m">• ${p.c} • ${R(p.p)}</span><div class="m">Score ${p.sc} • ${SN[p.s]}</div><button class="b o" onclick="div(${p.id})">Modelar criativo com este produto</button></div>`).join("")||'<div class="c m">Nenhum produto do seu catálogo com essa palavra.</div>'}</div>
+<h2>🛍️ Do seu catálogo</h2><div id="catres">${pc.map(p=>`<div class="c"><b>${p.e} ${p.t}</b> <span class="m">• ${p.c} • ${R(p.p)}</span><div class="m">Score ${p.sc} • ${SN[p.s]}</div><button class="b o" onclick="div('${p.id}')">Modelar criativo com este produto</button></div>`).join("")||'<div class="c m">Nenhum produto do seu catálogo com essa palavra.</div>'}</div>
 <h2>🔥 Tendências no TikTok</h2>
 <div class="c"><label class="m">Sons em alta (um por linha)</label><textarea rows="3" onchange="S.trends.sounds=this.value.split('\n').map(x=>x.trim()).filter(Boolean);save()">${e(S.trends.sounds.join("\n"))}</textarea>
 <label class="m">Hashtags em alta (uma por linha)</label><textarea rows="3" onchange="S.trends.tags=this.value.split('\n').map(x=>x.trim()).filter(Boolean);save()">${e(S.trends.tags.join("\n"))}</textarea>
@@ -103,14 +103,14 @@ ref(){const c=REF.n*PL[REF.plan].p*0.3;return `<h2>🤝 Indique e ganhe</h2><div
 <div class="c"><b>Simulador</b><br>Indicados: <b id="rn">${REF.n}</b><input type="range" min="1" max="200" value="${REF.n}" oninput="REF.n=+this.value;rf()">
 <select onchange="REF.plan=this.value;rf()">${Object.entries(PL).map(([k,p])=>`<option value="${k}" ${REF.plan==k?"selected":""}>${p.n} • ${R(p.p)}</option>`).join("")}</select>
 <div class="big g" id="rv">${R(c)}/mês</div><div class="m" id="ry">${R(c*12)} em 12 meses</div></div>`}};
-const card=p=>`<div class="c"><div class="im"><span class="st">${SN[p.s]}</span><span class="sc">${p.sc}</span>${p.e}</div><div class="t">${p.t}</div><div class="m">${p.c}</div><div>${R(p.p)}</div><div class="g">Comissão ${R(p.p*p.pc/100)} <span class="m">(${p.pc}%)</span></div><button class="b" onclick="div(${p.id})">Divulgar este produto</button></div>`;
+const card=p=>`<div class="c"><div class="im"><span class="st">${SN[p.s]}</span><span class="sc">${p.sc}</span>${p.e}</div><div class="t">${p.t}</div><div class="m">${p.c}</div><div>${R(p.p)}</div><div class="g">Comissão ${R(p.p*p.pc/100)} <span class="m">(${p.pc}%)</span></div><button class="b" onclick="div('${p.id}')">Divulgar este produto</button></div>`;
 const ad=(a)=>{const i=ADS.indexOf(a);return `<div class="c"><b>${a[0]}</b> <span class="m">• ${a[4]} • ${a[2]}</span><div>“${a[1]}”</div><div class="m">Ativo há ${a[3]} dias • engajamento ${a[5]}/10</div><button class="b o" onclick="svd(${i})">Salvar no baú</button><button class="b" onclick="mod(${i})">Modelar criativo</button></div>`};
 function go(){if(!S.user){$("nv").innerHTML="";$("pl").textContent="";const uc=$("uc");if(uc)uc.innerHTML="";$("v").innerHTML=loginHTML();save();return}nav();$("v").innerHTML=V[S.tab]();save()}
 function sq(){$("gr").innerHTML=P.filter(p=>(!S.st||p.s==S.st)&&(!S.cat||p.c==S.cat)&&p.t.toLowerCase().includes(S.q.toLowerCase())).map(card).join("")}
 function sp(){S.spyN++;const q=S.sq.toLowerCase();
 $("ads").innerHTML=ADS.filter(a=>(a[1]+a[2]+a[0]).toLowerCase().includes(q)).map(ad).join("")||'<div class="c m">Nenhum modelo com essa palavra. Tente outro nicho.</div>';
 const pc=P.filter(p=>p.t.toLowerCase().includes(q)||p.c.toLowerCase().includes(q));
-$("catres").innerHTML=pc.map(p=>`<div class="c"><b>${p.e} ${p.t}</b> <span class="m">• ${p.c} • ${R(p.p)}</span><div class="m">Score ${p.sc} • ${SN[p.s]}</div><button class="b o" onclick="div(${p.id})">Modelar criativo com este produto</button></div>`).join("")||'<div class="c m">Nenhum produto do seu catálogo com essa palavra.</div>';
+$("catres").innerHTML=pc.map(p=>`<div class="c"><b>${p.e} ${p.t}</b> <span class="m">• ${p.c} • ${R(p.p)}</span><div class="m">Score ${p.sc} • ${SN[p.s]}</div><button class="b o" onclick="div('${p.id}')">Modelar criativo com este produto</button></div>`).join("")||'<div class="c m">Nenhum produto do seu catálogo com essa palavra.</div>';
 const tr=(S.trends.sounds.concat(S.trends.tags)).filter(t=>t.toLowerCase().includes(q));
 $("trres").innerHTML=tr.map(t=>`<span class="chip">${e(t)}</span>`).join("")||'<span class="m">Nenhuma tendência com essa palavra.</span>'}
 function rf(){const c=REF.n*PL[REF.plan].p*0.3;$("rn").textContent=REF.n;$("rv").textContent=R(c)+"/mês";$("ry").textContent=R(c*12)+" em 12 meses"}
