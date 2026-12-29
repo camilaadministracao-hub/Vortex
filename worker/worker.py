@@ -192,7 +192,7 @@ def send(g,p,agent=None):
             print("tentativa",a+1,"falhou",r.status_code,r.text[:200])
             err=r.text; print("erro de envio:",r.status_code,err[:300])
         except Exception as e: err=str(e)
-        time.sleep(10*(a+1))
+        time.sleep(30*(a+1))
     log(p,g["jid"],"falha",err); return False
 def pick_daily(v):
     # Mensagem de rotina muda todo dia: lista gira pelo dia do ano.
