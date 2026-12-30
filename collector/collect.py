@@ -22,7 +22,7 @@ KW_PADRAO=[
  # Eletrônicos: calor de janeiro pede ventilador
  "fone bluetooth","smartwatch","ventilador portatil",
  # Volta às aulas / Mamães & Kids
- "mochila escolar",
+ "mochila escolar","carregador celular","caixa de som bluetooth","tenis feminino","maquiagem kit","cama mesa banho","brinquedo infantil",
 ]
 KW=[k.strip() for k in E("KEYWORDS").split(",")] if E("KEYWORDS") else KW_PADRAO
 ML_PCT=float(E("ML_COMMISSION_PCT","8"))  # estimativa; ajuste conforme a categoria
