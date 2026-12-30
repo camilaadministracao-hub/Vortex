@@ -262,8 +262,11 @@ def slot(only=None):
                 if cand: picked.append(cand[0])
                 else: print("sem elegível da loja",st)
             sel=picked; per_slot=len(picked)
-        n=0; fails=0
+        n=0; fails=0; seen=set()
         for p in sel:
+            core=" ".join((p.get("title") or "").lower().split()[:4])
+            if core in seen: continue
+            seen.add(core)
             if n>=per_slot: break
             if not ok_to_send(p["id"],dest["jid"],daily): continue
             # No teste para o próprio número, vai só texto (sem imagem):
