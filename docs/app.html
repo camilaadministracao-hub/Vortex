@@ -352,7 +352,7 @@ setInterval(updCd,1000);
 function vidHtml(u){if(!u)return "";u=u.trim();if(/\.mp4(\?|$)/i.test(u))return `<video src="${e(u)}" controls playsinline style="width:100%;border-radius:12px;margin:8px 0"></video>`;
 const ym=u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]{6,})/);if(ym)return `<iframe src="https://www.youtube.com/embed/${ym[1]}" style="width:100%;aspect-ratio:16/9;border:0;border-radius:12px;margin:8px 0" allowfullscreen></iframe>`;
 return `<a class="b o" style="text-decoration:none;text-align:center" href="${e(u)}" target="_blank" rel="noopener">▶ Assistir ao vídeo</a>`}
-function btheme(n){const T={claro:{bg:"#F7F5F2",acc:"#5B4B8A"},escuro:{bg:"#17131D",acc:"#8B3DFF"},rosa:{bg:"#FBF1F5",acc:"#C25E8A"},menta:{bg:"#EFF7F2",acc:"#2E7D6B"}};S.bio.bg=T[n].bg;S.bio.acc=T[n].acc;S.bio.th=n;go()}
+function btheme(n){const T={rosa:{bg:"#fff5f7",acc:"#c98a9b"},vortex:{bg:"#f7f3ea",acc:"#14634c"},dourado:{bg:"#1a1a1a",acc:"#d9a441"},claro:{bg:"#ffffff",acc:"#5B4B8A"}};S.bio.bg=T[n].bg;S.bio.acc=T[n].acc;S.bio.th=n;go()}
 function wr(x,t,y,mw,lh){let l="";for(const k of t.split(" ")){const n=l?l+" "+k:k;if(x.measureText(n).width>mw&&l){x.fillText(l,540,y);l=k;y+=lh}else l=n}x.fillText(l,540,y);return y}
 function stg(){const c=document.createElement("canvas");c.width=1080;c.height=1920;const x=c.getContext("2d"),g=x.createLinearGradient(0,0,1080,1920);g.addColorStop(0,"#8B3DFF");g.addColorStop(.55,"#6D28D9");g.addColorStop(1,"#4C1D95");x.fillStyle=g;x.fillRect(0,0,1080,1920);
 const rr=(a,b,w,h,r)=>{x.beginPath();x.roundRect?x.roundRect(a,b,w,h,r):x.rect(a,b,w,h)};
@@ -376,19 +376,17 @@ return `<h2>📣 CTAs</h2><div class="row"><button class="chip ${S.ctt=="m"?"on"
 story(){return `<h2>📱 Criar story de oferta</h2><div class="row"><button class="chip ${S.sm=="l"?"on":""}" onclick="S.sm='l';go()">🔗 Link do produto</button><button class="chip ${S.sm=="i"?"on":""}" onclick="S.sm='i';go()">🖼️ Enviar imagem</button></div><div class="c">${S.sm=="l"?`<input placeholder="Cole o link (Shopee, Mercado Livre, Amazon)" value="${e(S.tf.l)}" oninput="S.tf.l=this.value"><button class="b o" onclick="pull()">Puxar dados</button>`:""}
 <label class="m">Foto do produto</label><input id="sf" type="file" accept="image/*"><label class="m">Título</label><input id="s1" value="${e(S.tf.t)}"><label class="m">Preço</label><input id="s2" type="number" value="${S.tf.p}"><label class="m">Preço antigo</label><input id="s3" type="number" value="${S.tf.o}"></div><button class="b" onclick="stg()">Gerar story</button><div id="so" style="text-align:center;margin-top:10px"></div>`},
 bio(){const b=S.bio,tc=lum(b.bg)>.5?"#1F1B24":"#F5F2F7",acc=b.acc||"#8B3DFF";
-const th=[["claro","☀️ Neutro claro"],["escuro","🌙 Escuro"],["rosa","🌸 Rosa suave"],["menta","🌿 Verde menta"]];
+const th=[["rosa","🌸 Rosa blush"],["vortex","💚 Vórtex premium"],["dourado","👑 Preto e dourado"],["claro","☀️ Claro clean"]];
 const feat=b.links[0],rest=b.links.slice(1);
 return `<h2>🪪 Página para BIO</h2><div class="m">Sua página de links com a sua cara — outro formato, sem copiar o de ninguém. Escolha um tema pronto ou ajuste as cores.</div>
 <div class="row">${th.map(t=>`<button class="chip ${b.th==t[0]?"on":""}" onclick="btheme('${t[0]}')">${t[1]}</button>`).join("")}</div>
-<div style="max-width:340px;margin:10px auto;border:1px solid var(--line);border-radius:20px;overflow:hidden;background:${b.bg};color:${tc}">
-<div style="height:74px;background:${acc}"></div>
-<div style="padding:0 16px 16px;margin-top:-26px">
-<div style="display:flex;gap:12px;align-items:flex-end"><div style="width:64px;height:64px;border-radius:18px;background:${acc};border:3px solid ${b.bg};display:flex;align-items:center;justify-content:center;font-size:28px;flex:none">🌀</div><div style="padding-bottom:4px"><b style="font-size:17px">${e(b.t)}</b><div style="font-size:12px;opacity:.75">${e(b.s)}</div></div></div>
-<div style="display:flex;gap:16px;margin:12px 0;font-size:12px;opacity:.85"><span><b>${P.length}</b> ofertas</span><span><b>${S.lg.reduce((a,g)=>a+g.m,0)}</b> no grupo</span><span><b>12/12</b> chegando</span></div>
-${feat?`<div style="background:${acc};color:#fff;border-radius:14px;padding:12px;font-weight:700;margin-bottom:10px">⭐ ${e(feat.n)} →</div>`:""}
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${rest.map(l=>`<div style="border:1px solid ${tc}33;border-radius:12px;padding:10px;font-size:13px;font-weight:600"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${l.c};margin-right:6px"></span>${e(l.n)}</div>`).join("")}</div>
-<div style="text-align:center;font-size:11px;opacity:.6;margin-top:12px">vortex.app/bio/seu-nome</div>
-</div></div>
+<div style="max-width:340px;margin:10px auto;border-radius:26px;overflow:hidden;background:linear-gradient(165deg,${acc},${b.bg} 62%);color:${tc};box-shadow:0 18px 40px #0003;padding:26px 18px 18px;text-align:center">
+<div style="width:86px;height:86px;margin:0 auto;border-radius:50%;background:#ffffffdd;border:3px solid #d9a441;display:flex;align-items:center;justify-content:center;font-size:38px">🌀</div>
+<div style="font-size:21px;font-weight:800;margin-top:10px">${e(b.t)}</div><div style="font-size:13px;opacity:.8;margin:2px 0 16px">${e(b.s)}</div>
+${feat?`<div style="background:#25d366;color:#fff;border-radius:99px;padding:14px;font-weight:800;box-shadow:0 8px 20px #25d36655;margin-bottom:10px">⭐ ${e(feat.n)} →</div>`:""}
+${rest.map(l=>`<div style="background:#ffffffd9;color:#1f1b24;border-radius:99px;padding:12px;font-weight:700;margin-bottom:9px;box-shadow:0 4px 14px #0002"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${l.c};margin-right:7px"></span>${e(l.n)}</div>`).join("")}
+<div style="font-size:11px;opacity:.65;margin-top:12px">feito com Vórtex 🌀</div>
+</div>
 <div class="c"><label class="m">Nome / título</label><input value="${e(b.t)}" onchange="S.bio.t=this.value;go()"><label class="m">Descrição curta</label><input value="${e(b.s)}" onchange="S.bio.s=this.value;go()"><label class="m">Cor de fundo</label><input type="color" value="${b.bg}" onchange="S.bio.bg=this.value;go()"><label class="m">Cor de destaque</label><input type="color" value="${acc}" onchange="S.bio.acc=this.value;go()"></div>
 ${b.links.map((l,i)=>`<div class="c"><b>${i==0?"⭐ Link em destaque":"Link "}${i+1}</b><input value="${e(l.n)}" onchange="S.bio.links[${i}].n=this.value;go()"><input placeholder="https://…" value="${e(l.u)}" onchange="S.bio.links[${i}].u=this.value"><div style="display:flex;gap:8px"><input type="color" value="${l.c}" onchange="S.bio.links[${i}].c=this.value;go()" style="width:60px"><button class="chip" onclick="S.bio.links.splice(${i},1);go()">Remover</button></div></div>`).join("")}
 <button class="b o" onclick="S.bio.links.push({n:'Novo link',u:'',c:S.bio.acc||'#8B3DFF'});go()">+ Adicionar link</button><div class="c"><b>vortex.app/bio/seu-nome</b><button class="b o" onclick="navigator.clipboard.writeText('https://vortex.app/bio/seu-nome');this.textContent='Copiado ✓'">Copiar link da bio</button></div>`},
