@@ -262,7 +262,7 @@ def slot(only=None):
                 if cand: picked.append(cand[0])
                 else: print("sem elegível da loja",st)
             sel=picked; per_slot=len(picked)
-        n=0
+        n=0; fails=0
         for p in sel:
             if n>=per_slot: break
             if not ok_to_send(p["id"],dest["jid"],daily): continue
@@ -274,7 +274,12 @@ def slot(only=None):
             # hora. Insistir depois de erro é o comportamento que
             # derruba número; melhor perder o horário que o número.
             if not send(dest,pp,agent):
-                print("ANTI-BLOQUEIO: falha de envio, slot pausado | produto:", (p.get("title") or "")[:80]); break
+                fails+=1
+                print("falha de envio, pulando produto | produto:", (p.get("title") or "")[:80],"| falhas:",fails)
+                if fails>=2:
+                    print("ANTI-BLOQUEIO: 2 falhas seguidas, slot pausado"); break
+                continue
+            fails=0
             n+=1
             if not test_jid:
                 time.sleep(random.uniform(*(g.get("jitter") or C["jitter"])))
