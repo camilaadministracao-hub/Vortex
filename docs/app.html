@@ -48,8 +48,8 @@ h2,.big,header span,.b,.pl{font-family:'Sora','Inter',system-ui,sans-serif}
 <script>
 const $=id=>document.getElementById(id),R=v=>"R$ "+v.toFixed(2).replace(".",",");
 const PL={starter:{n:"Starter",p:29,g:1,d:20,spy:0,bau:10,bauDays:30},pro:{n:"Pro",p:59,g:3,d:60,spy:20,bau:30,bauDays:90},elite:{n:"Elite",p:99,g:10,d:200,spy:999,bau:100,bauDays:180}};
-const CATS=[["","Todas","▦"],["Casa","Casa","🏠"],["Beleza","Beleza","💄"],["Eletrônicos","Eletrônicos","🎧"],["Moda","Moda","👕"],["Saúde","Saúde","🩺"],["Pets","Pets","🐾"]];
-const catMap=(c,t)=>{const s=((c||"")+" "+(t||"")).toLowerCase();if(/panela|aspirador|cozinha|organizador|pote|airfryer|geladeira|banheiro|varal|casa/.test(s))return"Casa";if(/creme|esfoliante|skincare|protetor|perfume|hidratante|beleza|sérum|serum/.test(s))return"Beleza";if(/calca|lingerie|sandalia|blusa|vestido|moda|roupa/.test(s))return"Moda";if(/whey|pressao|saúde|saude|vitamina/.test(s))return"Saúde";if(/pet|racao|gato|caes|cão/.test(s))return"Pets";if(/fone|celular|eletr|caixa de som/.test(s))return"Eletrônicos";return""};
+const CATS=[["","Todas","▦"],["Casa","Casa","🏠"],["Beleza","Beleza","💄"],["Eletrônicos","Eletrônicos","🎧"],["Moda","Moda","👕"],["Saúde e Bem-estar","Saúde e Bem-estar","🧘"],["Pets","Pets","🐾"]];
+const catMap=(c,t)=>{const s=((c||"")+" "+(t||"")).toLowerCase();if(/panela|aspirador|cozinha|organizador|pote|airfryer|geladeira|banheiro|varal|casa/.test(s))return"Casa";if(/creme|esfoliante|skincare|protetor|perfume|hidratante|beleza|sérum|serum/.test(s))return"Beleza";if(/calca|lingerie|sandalia|blusa|vestido|moda|roupa/.test(s))return"Moda";if(/whey|pressao|saúde|saude|vitamina|colageno|creatina|massageador|yoga|bem-estar/.test(s))return"Saúde e Bem-estar";if(/pet|racao|gato|caes|cão/.test(s))return"Pets";if(/fone|celular|eletr|caixa de som/.test(s))return"Eletrônicos";return""};
 let P=[];fetch("products.json?v="+Date.now()).then(r=>r.json()).then(d=>{P=d.items.map(x=>({id:x.id,t:x.title,s:x.store=="shopee"?"s":x.store=="ml"?"m":x.store=="amazon"?"a":x.store,c:catMap(x.cat,x.title),p:x.price,pc:x.pct||0,sc:x.score||0,e:x.image?`<img src="${x.image}" style="width:100%;height:100%;object-fit:cover">`:"🛍️",img:x.image||"",old:x.old,link:x.link}));go()}).catch(()=>{});
 const SN={s:"Shopee",m:"Mercado Livre",a:"Amazon",sh:"Shein",na:"Natura",bo:"Boticário"};
 const ADS=[["LojaBella","Você não vai acreditar o que esse sérum fez em 7 dias","Beleza",43,"Instagram",9.1],["CasaFácil","Pare de perder espaço: o organizador que sumiu do estoque","Casa",31,"Facebook",8.4],["TechNow","Som potente que cabe no bolso, só hoje","Eletrônicos",58,"TikTok",9.5],["PetAmor","Seu gato vai amar, ou devolvemos o dinheiro","Pets",22,"Instagram",7.2],["FitVida","Medi minha pressão em casa e descobri isso","Saúde",67,"Facebook",9.0],["ModaTop","Kit com 8 por menos de R$ 20, corre","Moda",19,"TikTok",7.8]];
@@ -235,7 +235,7 @@ const msgs=S.sup||[];return `<h2>💬 Suporte 24h</h2><div class="c"><b>Assisten
 rep(){return `<h2>🐞 Relatar problemas</h2><div class="c"><textarea id="rt" rows="4" placeholder="Descreva o problema…"></textarea><button class="b" onclick="if($('rt').value){S.rp=(S.rp||0)+1;$('rt').value='';this.textContent='Enviado ✓';save()}">Enviar</button></div>`}
 });
 S.seg=S.seg||[{n:"Casa e Cozinha",cat:"Casa",min:70,max:300,groups:["Casa VIP"],times:"09:00, 19:00",per:2,on:true}];
-const CT=["","Casa","Beleza","Eletrônicos","Moda","Saúde","Pets"];
+const CT=["","Casa","Beleza","Eletrônicos","Moda","Saúde e Bem-estar","Pets"];
 function sf(i,k,v){S.seg[i][k]=k=="groups"?v.split(",").map(x=>x.trim()).filter(Boolean):(["min","max","per"].includes(k)?+v:v);save()}
 S.grupos=S.grupos||[
  {n:"Garimpo das Amigas",tipo:"beleza",link:"",per:5,daily:20,on:true,dia:"semana",
